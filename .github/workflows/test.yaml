@@ -43,13 +43,17 @@ jobs:
     needs: unit
     name: Cache shared Docker images
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write  # Docker Hub login via OIDC
     steps:
       - name: Login to Docker Hub
-        if: ${{ !github.event.pull_request.head.repo.fork }}
-        uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121 # v4
+        if: ${{ !github.event.pull_request.head.repo.fork && github.triggering_actor != 'dependabot[bot]' }}
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        env:
+          DOCKERHUB_OIDC_CONNECTIONID: ${{ secrets.DOCKERHUB_OIDC_CONNECTIONID }}
         with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
+          username: semitechnologies  # the Docker Hub org; OIDC needs no password
       - id: cache-check
         uses: actions/cache/restore@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5
         env:
