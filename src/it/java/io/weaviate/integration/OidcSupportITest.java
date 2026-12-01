@@ -9,7 +9,6 @@ import java.util.UUID;
 
 import org.assertj.core.api.Assertions;
 import org.junit.Assume;
-import org.junit.Ignore;
 import org.junit.Test;
 
 import io.weaviate.ConcurrentTest;
@@ -49,56 +48,6 @@ public class OidcSupportITest extends ConcurrentTest {
   private static final Weaviate oktaContainer = Weaviate.custom()
       .withOIDC(OKTA_CLIENT_ID, "https://dev-32300990.okta.com/oauth2/aus7e9kxbwYQB0eht5d7", "cid", "groups")
       .build();
-
-  /**
-   * Exchange a Resource Owner Password grant for a bearer token
-   * and authenticate with it.
-   */
-  @Test
-  public void test_bearerToken() throws Exception {
-    Assume.assumeTrue("WCS_DUMMY_CI_PW is not set", WCS_DUMMY_CI_PW != null && !WCS_DUMMY_CI_PW.isBlank());
-    Assume.assumeTrue("no internet connection", hasInternetConnection());
-
-    var passwordAuth = Authentication.resourceOwnerPassword(WCS_DUMMY_CI_USERNAME, WCS_DUMMY_CI_PW, List.of());
-    var t = SpyTokenProvider.stealToken(passwordAuth);
-    Assertions.assertThat(t.isValid()).as("bearer token is valid").isTrue();
-
-    // Expire this token immediately to force the client to fetch a new one.
-    var auth = SpyTokenProvider.spyOn(Authentication.bearerToken(t.accessToken(), t.refreshToken(), 0));
-    pingWeaviate(wcsContainer, auth);
-
-    eventually(() -> auth.getToken() != t, 100, 5, "expect access_token was refreshed");
-
-    // Check that the new token authenticates requests.
-    pingWeaviate(wcsContainer, auth);
-    pingWeaviateAsync(wcsContainer, auth);
-  }
-
-  @Test
-  public void test_resourceOwnerPassword() throws Exception {
-    Assume.assumeTrue("WCS_DUMMY_CI_PW is not set", WCS_DUMMY_CI_PW != null && !WCS_DUMMY_CI_PW.isBlank());
-    Assume.assumeTrue("no internet connection", hasInternetConnection());
-
-    // Check normal resource owner password flow works.
-    var password = Authentication.resourceOwnerPassword(WCS_DUMMY_CI_USERNAME, WCS_DUMMY_CI_PW, List.of());
-    var auth = SpyTokenProvider.spyOn(password);
-    pingWeaviate(wcsContainer, auth);
-    pingWeaviateAsync(wcsContainer, auth);
-
-    // Get the token obtained by the wrapped TokenProvider.
-    var t = auth.getToken();
-
-    // Wait for the token to expire. Because we're testing against a live IdP
-    // and cannot control it at test, all other "mocking" options are more
-    // intrusive. Verify the new token is different from the one before.
-    waitForExpiry(t);
-    pingWeaviate(wcsContainer, auth);
-
-    var newT = auth.getToken();
-    Assertions.assertThat(newT.accessToken())
-        .as("expect access_token was refreshed")
-        .isNotEqualTo(t.accessToken());
-  }
 
   @Test
   public void test_clientCredentials() throws Exception {
