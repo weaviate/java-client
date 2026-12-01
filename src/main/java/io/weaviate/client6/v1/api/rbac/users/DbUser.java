@@ -12,5 +12,6 @@ public record DbUser(
     @SerializedName("roles") List<String> roleNames,
     @SerializedName("createdAt") OffsetDateTime createdAt,
     @SerializedName("lastUsedAt") OffsetDateTime lastUsedAt,
+    @SerializedName("expiresAt") OffsetDateTime userExpiresAt,
     @SerializedName("apiKeyFirstLetters") String apiKeyFirstLetters) {
 }
