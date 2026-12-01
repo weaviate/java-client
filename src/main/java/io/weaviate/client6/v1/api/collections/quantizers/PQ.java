@@ -13,8 +13,10 @@ public record PQ(
     @SerializedName("segments") Integer segments,
     @SerializedName("encoder_type") EncoderType encoderType,
     @SerializedName("encoder_distribution") EncoderDistribution encoderDistribution,
-    @SerializedName("training_limit") Integer trainingLimit,
-    @SerializedName("bit_compression") Boolean bitCompression) implements Quantization {
+    @SerializedName("trainingLimit") Integer trainingLimit,
+    @SerializedName("rescoreLimit") Integer rescoreLimit,
+    @SerializedName("rescoreFactor") Float rescoreFactor,
+    @SerializedName("bitCompression") Boolean bitCompression) implements Quantization {
 
   public enum EncoderType {
     @SerializedName("kmeans")
@@ -56,6 +58,8 @@ public record PQ(
         builder.encoderType,
         builder.encoderDistribution,
         builder.trainingLimit,
+        builder.rescoreLimit,
+        builder.rescoreFactor,
         builder.bitCompression);
   }
 
@@ -66,6 +70,8 @@ public record PQ(
     private EncoderType encoderType;
     private EncoderDistribution encoderDistribution;
     private Integer trainingLimit;
+    private Integer rescoreLimit;
+    private Float rescoreFactor;
     private Boolean bitCompression;
 
     public Builder enabled(boolean enabled) {
@@ -95,6 +101,16 @@ public record PQ(
 
     public Builder trainingLimit(int trainingLimit) {
       this.trainingLimit = trainingLimit;
+      return this;
+    }
+
+    public Builder rescoreLimit(int rescoreLimit) {
+      this.rescoreLimit = rescoreLimit;
+      return this;
+    }
+
+    public Builder rescoreFactor(float rescoreFactor) {
+      this.rescoreFactor = rescoreFactor;
       return this;
     }
 

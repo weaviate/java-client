@@ -1197,6 +1197,8 @@ public class JSONTest {
                     .encoderType(PQ.EncoderType.TILE)
                     .segments(16)
                     .trainingLimit(1024)
+                    .rescoreLimit(2048)
+                    .rescoreFactor(3.14f)
                     .bitCompression(true)))),
             """
                 {
@@ -1209,8 +1211,10 @@ public class JSONTest {
                       "encoder_distribution": "normal",
                       "encoder_type": "tile",
                       "segments": 16,
-                      "training_limit": 1024,
-                      "bit_compression": true
+                      "trainingLimit": 1024,
+                      "rescoreLimit": 2048,
+                      "rescoreFactor": 3.14,
+                      "bitCompression": true
                     }
                   }
                 }
@@ -1221,6 +1225,7 @@ public class JSONTest {
             SelfProvidedVectorizer.of(none -> none
                 .quantization(Quantization.sq(sq -> sq
                     .rescoreLimit(10)
+                    .rescoreFactor(3.14f)
                     .trainingLimit(1024)
                     .cache(true)))),
             """
@@ -1230,8 +1235,9 @@ public class JSONTest {
                   "vectorIndexConfig": {
                     "sq": {
                       "enabled": true,
-                      "rescore_limit": 10,
-                      "training_limit": 1024,
+                      "rescoreLimit": 10,
+                      "rescoreFactor": 3.14,
+                      "trainingLimit": 1024,
                       "cache": true
                     }
                   }
@@ -1243,6 +1249,7 @@ public class JSONTest {
             SelfProvidedVectorizer.of(none -> none
                 .quantization(Quantization.rq(rq -> rq
                     .rescoreLimit(10)
+                    .rescoreFactor(3.14f)
                     .bits(8)))),
             """
                 {
@@ -1251,7 +1258,8 @@ public class JSONTest {
                   "vectorIndexConfig": {
                     "rq": {
                       "enabled": true,
-                      "rescore_limit": 10,
+                      "rescoreLimit": 10,
+                      "rescoreFactor": 3.14,
                       "bits": 8
                     }
                   }
@@ -1263,6 +1271,7 @@ public class JSONTest {
             SelfProvidedVectorizer.of(none -> none
                 .quantization(Quantization.bq(bq -> bq
                     .rescoreLimit(10)
+                    .rescoreFactor(3.14f)
                     .cache(true)))),
             """
                 {
@@ -1271,7 +1280,8 @@ public class JSONTest {
                   "vectorIndexConfig": {
                     "bq": {
                       "enabled": true,
-                      "rescore_limit": 10,
+                      "rescoreLimit": 10,
+                      "rescoreFactor": 3.14,
                       "cache": true
                     }
                   }
