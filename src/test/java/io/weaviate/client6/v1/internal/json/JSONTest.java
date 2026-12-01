@@ -1208,8 +1208,10 @@ public class JSONTest {
                     "pq": {
                       "enabled": true,
                       "centroids": 8,
-                      "encoder_distribution": "normal",
-                      "encoder_type": "tile",
+                      "encoder": {
+                        "distribution": "normal",
+                        "type": "tile"
+                      },
                       "segments": 16,
                       "trainingLimit": 1024,
                       "rescoreLimit": 2048,

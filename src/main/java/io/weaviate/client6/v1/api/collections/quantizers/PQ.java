@@ -11,8 +11,7 @@ public record PQ(
     @SerializedName("enabled") boolean enabled,
     @SerializedName("centroids") Integer centroids,
     @SerializedName("segments") Integer segments,
-    @SerializedName("encoder_type") EncoderType encoderType,
-    @SerializedName("encoder_distribution") EncoderDistribution encoderDistribution,
+    @SerializedName("encoder") Encoder encoder,
     @SerializedName("trainingLimit") Integer trainingLimit,
     @SerializedName("rescoreLimit") Integer rescoreLimit,
     @SerializedName("rescoreFactor") Float rescoreFactor,
@@ -30,6 +29,11 @@ public record PQ(
     NORMAL,
     @SerializedName("log-normal")
     LOG_NORMAL;
+  }
+
+  public record Encoder(
+      @SerializedName("type") EncoderType type,
+      @SerializedName("distribution") EncoderDistribution distribution) {
   }
 
   @Override
@@ -50,13 +54,26 @@ public record PQ(
     return fn.apply(new Builder()).build();
   }
 
+  public EncoderType encoderType() {
+    if (this.encoder == null) {
+      return null;
+    }
+    return this.encoder.type();
+  }
+
+  public EncoderDistribution encoderDistribution() {
+    if (this.encoder == null) {
+      return null;
+    }
+    return this.encoder.distribution();
+  }
+
   public PQ(Builder builder) {
     this(
         builder.enabled,
         builder.centroids,
         builder.segments,
-        builder.encoderType,
-        builder.encoderDistribution,
+        builder.encoder,
         builder.trainingLimit,
         builder.rescoreLimit,
         builder.rescoreFactor,
@@ -67,8 +84,7 @@ public record PQ(
     private boolean enabled = true;
     private Integer centroids;
     private Integer segments;
-    private EncoderType encoderType;
-    private EncoderDistribution encoderDistribution;
+    private Encoder encoder;
     private Integer trainingLimit;
     private Integer rescoreLimit;
     private Float rescoreFactor;
@@ -90,12 +106,20 @@ public record PQ(
     }
 
     public Builder encoderType(EncoderType encoderType) {
-      this.encoderType = encoderType;
+      if (this.encoder == null) {
+        this.encoder = new Encoder(encoderType, null);
+      } else {
+        this.encoder = new Encoder(encoderType, this.encoder.distribution);
+      }
       return this;
     }
 
     public Builder encoderDistribution(EncoderDistribution encoderDistribution) {
-      this.encoderDistribution = encoderDistribution;
+      if (this.encoder == null) {
+        this.encoder = new Encoder(null, encoderDistribution);
+      } else {
+        this.encoder = new Encoder(this.encoder.type, encoderDistribution);
+      }
       return this;
     }
 
