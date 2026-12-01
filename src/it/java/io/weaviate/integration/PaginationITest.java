@@ -140,10 +140,8 @@ public class PaginationITest extends ConcurrentTest {
       var things = async.collections.use(nsThings);
 
       var futures = new CompletableFuture<?>[count];
-      var inserted = new ArrayList<String>();
       for (var i = 0; i < count; i++) {
-        futures[i] = things.data.insert(Collections.emptyMap())
-            .thenAccept(object -> inserted.add(object.uuid()));
+        futures[i] = things.data.insert(Collections.emptyMap());
       }
       CompletableFuture.allOf(futures).get();
 
