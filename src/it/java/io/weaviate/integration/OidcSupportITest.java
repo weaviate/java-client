@@ -107,7 +107,8 @@ public class OidcSupportITest extends ConcurrentTest {
     Assume.assumeTrue("no internet connection", hasInternetConnection());
 
     // Check normal resource owner password flow works.
-    var password = Authentication.resourceOwnerPassword(
+    var password = Authentication.resourceOwnerPasswordCredentials(
+        OKTA_CLIENT_SECRET,
         OKTA_DUMMY_CI_USERNAME,
         OKTA_DUMMY_CI_PW,
         List.of());
