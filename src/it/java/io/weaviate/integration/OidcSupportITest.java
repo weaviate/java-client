@@ -56,7 +56,7 @@ public class OidcSupportITest extends ConcurrentTest {
    * Supports ClientCredentials flow.
    */
   private static final Weaviate oktaContainer = Weaviate.custom()
-      .withOIDC(OKTA_CLIENT_ID, "https://dev-32300990.okta.com/oauth2/aus7e9kxbwYQB0eht5d7", "cid")
+      .withOIDC(OKTA_CLIENT_ID, "https://dev-32300990.okta.com/oauth2/aus7e9kxbwYQB0eht5d7", "sub")
       .build();
 
   @BeforeClass
