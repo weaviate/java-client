@@ -34,11 +34,11 @@ import io.weaviate.containers.Weaviate;
  * Running this test suite successfully requires talking to external services,
  * so tests will be skipped if we don't have internet. See
  * {@link #hasInternetConnection}.
- * Additionally, {@code WCS_DUMMY_CI_PW} and {@code OKTA_CLIENT_SECRET}
+ * Additionally, {@code OKTA_DUMMY_CI_PW} and {@code OKTA_CLIENT_SECRET}
  * environment variables must be set.
  */
 public class OidcSupportITest extends ConcurrentTest {
-  private static final String OKTA_DUMMY_USERNAME = "test@test.de";
+  private static final String OKTA_DUMMY_CI_USERNAME = "test@test.de";
   private static final String OKTA_DUMMY_CI_PW = System.getenv("OKTA_DUMMY_CI_PW");
 
   private static final MockOidc issuer = MockOidc.createIssuer();
@@ -103,34 +103,35 @@ public class OidcSupportITest extends ConcurrentTest {
     }
   }
 
-  //
-  // @Test
-  // public void test_resourceOwnerPassword() throws Exception {
-  // Assume.assumeTrue("WCS_DUMMY_CI_PW is not set", WCS_DUMMY_CI_PW != null &&
-  // !WCS_DUMMY_CI_PW.isBlank());
-  // Assume.assumeTrue("no internet connection", hasInternetConnection());
-  //
-  // // Check normal resource owner password flow works.
-  // var password = Authentication.resourceOwnerPassword(WCS_DUMMY_CI_USERNAME,
-  // WCS_DUMMY_CI_PW, List.of());
-  // var auth = SpyTokenProvider.spyOn(password);
-  // pingWeaviate(wcsContainer, auth);
-  // pingWeaviateAsync(wcsContainer, auth);
-  //
-  // // Get the token obtained by the wrapped TokenProvider.
-  // var t = auth.getToken();
-  //
-  // // Wait for the token to expire. Because we're testing against a live IdP
-  // // and cannot control it at test, all other "mocking" options are more
-  // // intrusive. Verify the new token is different from the one before.
-  // waitForExpiry(t);
-  // pingWeaviate(wcsContainer, auth);
-  //
-  // var newT = auth.getToken();
-  // Assertions.assertThat(newT.accessToken())
-  // .as("expect access_token was refreshed")
-  // .isNotEqualTo(t.accessToken());
-  // }
+  @Test
+  public void test_resourceOwnerPassword() throws Exception {
+    Assume.assumeTrue("OKTA_DUMMY_CI_PW is not set", OKTA_DUMMY_CI_PW != null &&
+        !OKTA_DUMMY_CI_PW.isBlank());
+    Assume.assumeTrue("no internet connection", hasInternetConnection());
+
+    // Check normal resource owner password flow works.
+    var password = Authentication.resourceOwnerPassword(
+        OKTA_DUMMY_CI_USERNAME,
+        OKTA_DUMMY_CI_PW,
+        List.of());
+    var auth = SpyTokenProvider.spyOn(password);
+    pingWeaviate(oktaContainer, auth);
+    pingWeaviateAsync(oktaContainer, auth);
+
+    // Get the token obtained by the wrapped TokenProvider.
+    var t = auth.getToken();
+
+    // Wait for the token to expire. Because we're testing against a live IdP
+    // and cannot control it at test, all other "mocking" options are more
+    // intrusive. Verify the new token is different from the one before.
+    waitForExpiry(t);
+    pingWeaviate(oktaContainer, auth);
+
+    var newT = auth.getToken();
+    Assertions.assertThat(newT.accessToken())
+        .as("expect access_token was refreshed")
+        .isNotEqualTo(t.accessToken());
+  }
 
   @Test
   public void test_clientCredentials() throws Exception {
