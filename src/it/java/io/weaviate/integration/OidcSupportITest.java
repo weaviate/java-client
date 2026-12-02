@@ -38,7 +38,7 @@ import io.weaviate.containers.Weaviate;
  * environment variables must be set.
  */
 public class OidcSupportITest extends ConcurrentTest {
-  private static final String OKTA_DUMMY_CI_USERNAME = "test@test.de";
+  private static final String OKTA_DUMMY_CI_USERNAME = Weaviate.PASSWORD_USER;
   private static final String OKTA_DUMMY_CI_PW = System.getenv("OKTA_DUMMY_CI_PW");
 
   /**
@@ -56,7 +56,7 @@ public class OidcSupportITest extends ConcurrentTest {
    * Supports ClientCredentials flow.
    */
   private static final Weaviate oktaContainer = Weaviate.custom()
-      .withOIDC(OKTA_CLIENT_ID, "https://dev-32300990.okta.com/oauth2/aus7e9kxbwYQB0eht5d7", "cid")
+      .withOIDC(OKTA_CLIENT_ID, "https://dev-32300990.okta.com/oauth2/aus7e9kxbwYQB0eht5d7", "sub")
       .build();
 
   @BeforeClass
@@ -85,7 +85,7 @@ public class OidcSupportITest extends ConcurrentTest {
           .setHost(MockOidc.helper().getHost())
           .setPort(MockOidc.helper().getMappedPort(MockOidc.HELPER_CONTAINER_PORT))
           .setPath("/tokens")
-          .addParameter("subject", "admin-user")
+          .addParameter("subject", OKTA_DUMMY_CI_USERNAME)
           .build());
 
       return client.execute(request, response -> {
@@ -227,13 +227,6 @@ public class OidcSupportITest extends ConcurrentTest {
     /** Spy on the TokenProvider returned by thie Authentication. */
     static SpyTokenProvider spyOn(Authentication auth) {
       return new SpyTokenProvider(auth);
-    }
-
-    /** Spy a token obtained by another TokenProvider. */
-    static Token stealToken(Authentication auth) throws Exception {
-      var spy = spyOn(auth);
-      pingWeaviate(wcsContainer.getWeaviate(), spy);
-      return spy.getToken();
     }
 
     private Authentication authentication;

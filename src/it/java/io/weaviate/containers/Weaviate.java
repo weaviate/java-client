@@ -70,6 +70,8 @@ public class Weaviate extends WeaviateContainer {
     }
   }
 
+  public static final String PASSWORD_USER = "test@test.de";
+
   /**
    * By default, testcontainer's name is only available after calling
    * {@link #start}.
@@ -300,9 +302,9 @@ public class Weaviate extends WeaviateContainer {
       environment.put("AUTHENTICATION_OIDC_USERNAME_CLAIM", usernameClaim);
       environment.put("AUTHENTICATION_OIDC_GROUPS_CLAIM", "groups");
       environment.put("AUTHENTICATION_OIDC_SCOPERS", "openid,groups");
-      // environment.put("AUTHENTICATION_APIKEY_USERS", "admin-user");
-      // environment.put("AUTHENTICATION_ADMINLIST_ENABLED", "true");
-      // environment.put("AUTHENTICATION_ADMINLIST_USERS", "admin-user");
+      environment.put("AUTHORIZATION_ADMINLIST_ENABLED", "true");
+      environment.put("AUTHORIZATION_ADMINLIST_USERS", PASSWORD_USER);
+      environment.put("AUTHENTICATION_OIDC_SCOPES", "openid,email");
       return this;
     }
 
