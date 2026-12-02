@@ -13,7 +13,7 @@ import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.apache.hc.core5.net.URIBuilder;
 import org.assertj.core.api.Assertions;
 import org.junit.Assume;
-import org.junit.Before;
+import org.junit.BeforeClass;
 import org.junit.Test;
 
 import io.weaviate.ConcurrentTest;
@@ -41,15 +41,12 @@ public class OidcSupportITest extends ConcurrentTest {
   private static final String OKTA_DUMMY_CI_USERNAME = "test@test.de";
   private static final String OKTA_DUMMY_CI_PW = System.getenv("OKTA_DUMMY_CI_PW");
 
-  private static final MockOidc issuer = MockOidc.createIssuer();
-  private static final MockOidc helper = MockOidc.createHelper(issuer);
-
   /**
    * Weaviate container that uses WCS-backed OIDC provider.
    * Supports ResourceOwnerPassword and RefreshToken authentication flows.
    */
   private static final ContainerGroup wcsContainer = Container.compose(
-      Weaviate.custom().withMockOidc().build(), issuer, helper);
+      Weaviate.custom().withMockOidc().build(), MockOidc.issuer(), MockOidc.helper());
 
   private static final String OKTA_CLIENT_ID = "0oa7e9ipdkVZRUcxo5d7";
   private static final String OKTA_CLIENT_SECRET = System.getenv("OKTA_CLIENT_SECRET");
@@ -62,9 +59,9 @@ public class OidcSupportITest extends ConcurrentTest {
       .withOIDC(OKTA_CLIENT_ID, "https://dev-32300990.okta.com/oauth2/aus7e9kxbwYQB0eht5d7", "cid")
       .build();
 
-  @Before
-  public void setUp() {
-    helper.start();
+  @BeforeClass
+  public static void setUp() {
+    MockOidc.ensureStarted();
   }
 
   /**
@@ -85,8 +82,8 @@ public class OidcSupportITest extends ConcurrentTest {
     try (var client = HttpClients.createDefault()) {
       var request = new HttpGet(new URIBuilder()
           .setScheme("http")
-          .setHost(helper.getHost())
-          .setPort(helper.getMappedPort(MockOidc.HELPER_CONTAINER_PORT))
+          .setHost(MockOidc.helper().getHost())
+          .setPort(MockOidc.helper().getMappedPort(MockOidc.HELPER_CONTAINER_PORT))
           .setPath("/tokens")
           .addParameter("subject", "admin-user")
           .build());
@@ -120,6 +117,7 @@ public class OidcSupportITest extends ConcurrentTest {
 
     // Get the token obtained by the wrapped TokenProvider.
     var t = auth.getToken();
+    t = Token.expireAfter(t.accessToken(), t.refreshToken(), 1);
 
     // Wait for the token to expire. Because we're testing against a live IdP
     // and cannot control it at test, all other "mocking" options are more
@@ -146,6 +144,7 @@ public class OidcSupportITest extends ConcurrentTest {
 
     // Get the token obtained by the wrapped TokenProvider.
     var t = auth.getToken();
+    t = Token.expireAfter(t.accessToken(), t.refreshToken(), 1);
 
     // Wait for the token to expire. Because we're testing against a live IdP
     // and cannot control it at test, all other "mocking" options are more

@@ -57,7 +57,7 @@ public class RbacITest extends ConcurrentTest {
           .withRbac()
           .withMockOidc() // Enable OIDC to have Weaviate return different user types (db, db_env, oidc)
           .build(),
-      MockOidc.createIssuer());
+      MockOidc.issuer());
 
   private static final WeaviateClient client = container.getWeaviate()
       .getClient(fn -> fn.authentication(Authentication.apiKey(API_KEY)));
@@ -66,6 +66,7 @@ public class RbacITest extends ConcurrentTest {
   public static void __() {
     // TODO(dyma): remove once namespace permissions are supported (v1.38 feature)
     ConcurrentTest.requireAtMost(Weaviate.Version.V137);
+    MockOidc.ensureStarted();
   }
 
   @Test

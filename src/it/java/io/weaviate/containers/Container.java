@@ -2,7 +2,6 @@ package io.weaviate.containers;
 
 import java.util.Arrays;
 import java.util.List;
-import java.util.function.Function;
 
 import org.junit.rules.TestRule;
 import org.junit.runner.Description;
@@ -11,9 +10,7 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.Network;
 import org.testcontainers.lifecycle.Startable;
 
-import io.weaviate.client6.v1.api.Config;
 import io.weaviate.client6.v1.api.WeaviateClient;
-import io.weaviate.client6.v1.internal.ObjectBuilder;
 
 public class Container {
   public static final Weaviate WEAVIATE = Weaviate.createDefault();
@@ -31,7 +28,7 @@ public class Container {
   };
 
   public static class ContainerGroup implements Startable {
-    private final Network NETWORK = Network.newNetwork();
+    public static final Network NETWORK = Network.newNetwork();
     private final Weaviate weaviate;
     private final List<GenericContainer<?>> containers;
 
@@ -60,7 +57,7 @@ public class Container {
     public void stop() {
       weaviate.stop();
       containers.stream()
-          .dropWhile(c -> c == MODEL2VEC || c == IMG2VEC_NEURAL || c == MINIO)
+          .dropWhile(c -> c == MODEL2VEC || c == IMG2VEC_NEURAL || c == MINIO || c instanceof MockOidc)
           .forEach(GenericContainer::stop);
     }
 
