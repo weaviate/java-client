@@ -32,6 +32,9 @@ import io.weaviate.client6.v1.api.rbac.roles.UserAssignment;
 import io.weaviate.client6.v1.api.rbac.users.DbUser;
 import io.weaviate.client6.v1.api.rbac.users.User;
 import io.weaviate.client6.v1.api.rbac.users.UserType;
+import io.weaviate.containers.Container;
+import io.weaviate.containers.Container.ContainerGroup;
+import io.weaviate.containers.MockOidc;
 import io.weaviate.containers.Weaviate;
 
 public class RbacITest extends ConcurrentTest {
@@ -47,14 +50,16 @@ public class RbacITest extends ConcurrentTest {
   /** Name of the viewer role, which exists by default. */
   private static final String VIEWER_ROLE = "viewer";
 
-  private static final Weaviate container = Weaviate.custom()
-      .withAdminUsers(ADMIN_USER)
-      .withApiKeys(API_KEY)
-      .withRbac()
-      .withOIDC() // Enable OIDC to have Weaviate return different user types (db, db_env, oidc)
-      .build();
+  private static final ContainerGroup container = Container.compose(
+      Weaviate.custom()
+          .withAdminUsers(ADMIN_USER)
+          .withApiKeys(API_KEY)
+          .withRbac()
+          .withMockOidc() // Enable OIDC to have Weaviate return different user types (db, db_env, oidc)
+          .build(),
+      MockOidc.createIssuer());
 
-  private static final WeaviateClient client = container
+  private static final WeaviateClient client = container.getWeaviate()
       .getClient(fn -> fn.authentication(Authentication.apiKey(API_KEY)));
 
   @BeforeClass
@@ -303,7 +308,8 @@ public class RbacITest extends ConcurrentTest {
    * and check that it can make authenticated requests.
    */
   private void assertValidApiKey(String apiKey) {
-    try (final var c = container.getClient(cfg -> cfg.authentication(Authentication.apiKey(apiKey)))) {
+    Weaviate w = container.getWeaviate();
+    try (final var c = w.getClient(cfg -> cfg.authentication(Authentication.apiKey(apiKey)))) {
       Assertions.assertThatCode(() -> c.isLive()).as("check API key is valid").doesNotThrowAnyException();
     } catch (Exception e) {
       throw new AssertionError(e);
