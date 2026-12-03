@@ -34,7 +34,6 @@ public class Weaviate extends WeaviateContainer {
     VERSION = System.getenv().getOrDefault("WEAVIATE_VERSION", LATEST_VERSION);
     DEBUG = System.getenv("DEBUG") != null;
   }
-  public static String OIDC_ISSUER = "https://auth.wcs.api.weaviate.io/auth/realms/SeMI";
 
   private volatile SharedClient clientInstance;
   private final String containerName;
@@ -278,7 +277,7 @@ public class Weaviate extends WeaviateContainer {
     }
 
     public Builder enableAutoSchema(boolean enable) {
-      environment.put("AUTOSCHEMA_ENABLED", Boolean.toString(!enable));
+      environment.put("AUTOSCHEMA_ENABLED", Boolean.toString(enable));
       return this;
     }
 
@@ -288,21 +287,24 @@ public class Weaviate extends WeaviateContainer {
     }
 
     /** User default OIDC provider for integration tests. */
-    public Builder withOIDC() {
-      return withOIDC(
-          "Peuc12y02UA0eAED1dqSjE5HtGUrpBsx",
-          "https://auth.weaviate.cloud/Peuc12y02UA0eAED1dqSjE5HtGUrpBsx",
-          "email", "roles");
+    public Builder withMockOidc() {
+      return withOidc(MockOidc.CLIENT_ID, MockOidc.ISSUER_OIDC_URL, "sub", null, List.of("some_scope"));
 
     }
 
-    public Builder withOIDC(String clientId, String issuer, String usernameClaim, String groupsClaim) {
+    public Builder withOidc(String clientId, String issuer, String usernameClaim, String adminlistUser,
+        List<String> scopes) {
       enableAnonymousAccess(false);
       environment.put("AUTHENTICATION_OIDC_ENABLED", "true");
       environment.put("AUTHENTICATION_OIDC_CLIENT_ID", clientId);
       environment.put("AUTHENTICATION_OIDC_ISSUER", issuer);
       environment.put("AUTHENTICATION_OIDC_USERNAME_CLAIM", usernameClaim);
-      environment.put("AUTHENTICATION_OIDC_GROUPS_CLAIM", groupsClaim);
+      environment.put("AUTHENTICATION_OIDC_GROUPS_CLAIM", "groups");
+      environment.put("AUTHENTICATION_OIDC_SCOPES", String.join(",", scopes));
+      if (adminlistUser != null) {
+        environment.put("AUTHORIZATION_ADMINLIST_ENABLED", "true");
+        environment.put("AUTHORIZATION_ADMINLIST_USERS", adminlistUser);
+      }
       return this;
     }
 

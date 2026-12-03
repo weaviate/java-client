@@ -45,7 +45,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write  # Docker Hub login via OIDC
+      id-token: write # Docker Hub login via OIDC
     steps:
       - name: Login to Docker Hub
         if: ${{ !github.event.pull_request.head.repo.fork && github.triggering_actor != 'dependabot[bot]' }}
@@ -53,7 +53,7 @@ jobs:
         env:
           DOCKERHUB_OIDC_CONNECTIONID: ${{ secrets.DOCKERHUB_OIDC_CONNECTIONID }}
         with:
-          username: semitechnologies  # the Docker Hub org; OIDC needs no password
+          username: semitechnologies # the Docker Hub org; OIDC needs no password
       - id: cache-check
         uses: actions/cache/restore@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5
         env:
@@ -139,7 +139,6 @@ jobs:
       - name: Run Tests (v${{ matrix.WEAVIATE_VERSION }})
         env:
           OKTA_DUMMY_CI_PW: ${{ secrets.OKTA_DUMMY_CI_PW }}
-          WCS_DUMMY_CI_PW: ${{ secrets.WCS_DUMMY_CI_PW }}
           OKTA_CLIENT_SECRET: ${{ secrets.OKTA_CLIENT_SECRET }}
           AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
           OPENAI_APIKEY: ${{ secrets.OPENAI_APIKEY }}
