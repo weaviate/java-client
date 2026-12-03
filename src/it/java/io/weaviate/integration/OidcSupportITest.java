@@ -40,15 +40,8 @@ import io.weaviate.containers.Weaviate;
 public class OidcSupportITest extends ConcurrentTest {
   private static final String OKTA_DUMMY_CI_USERNAME = "test@test.de";
   private static final String OKTA_DUMMY_CI_PW = System.getenv("OKTA_DUMMY_CI_PW");
-
-  /**
-   * Weaviate container that uses WCS-backed OIDC provider.
-   * Supports ResourceOwnerPassword and RefreshToken authentication flows.
-   */
-  private static final ContainerGroup wcsContainer = Container.compose(
-      Weaviate.custom().withMockOidc().build(), MockOidc.issuer(), MockOidc.helper());
-
   private static final String OKTA_USERNAME_PASSWORD_CLIENT_ID = "0oa7iz2g41rNxv95B5d7";
+
   private static final String OKTA_CC_CLIENT_ID = "0oa7e9ipdkVZRUcxo5d7";
   private static final String OKTA_CLIENT_SECRET = System.getenv("OKTA_CLIENT_SECRET");
 
@@ -69,6 +62,13 @@ public class OidcSupportITest extends ConcurrentTest {
       .withOidc(OKTA_USERNAME_PASSWORD_CLIENT_ID, "https://dev-32300990.okta.com/oauth2/aus7iz3tna3kckRWS5d7", "sub",
           OKTA_DUMMY_CI_USERNAME, List.of("openid", "email"))
       .build();
+
+  /**
+   * Weaviate container that uses MockOidc IdP.
+   * Supports BearerToken/RefereshToken authentication flows.
+   */
+  private static final ContainerGroup wcsContainer = Container.compose(
+      Weaviate.custom().withMockOidc().build(), MockOidc.issuer(), MockOidc.helper());
 
   @BeforeClass
   public static void setUp() {
