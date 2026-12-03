@@ -9,7 +9,8 @@ import io.weaviate.client6.v1.internal.ObjectBuilder;
 
 public record RQ(
     @SerializedName("enabled") boolean enabled,
-    @SerializedName("rescore_limit") Integer rescoreLimit,
+    @SerializedName("rescoreLimit") Integer rescoreLimit,
+    @SerializedName("rescoreFactor") Float rescoreFactor,
     @SerializedName("bits") Integer bits,
     @SerializedName("cache") Boolean cache) implements Quantization {
 
@@ -32,12 +33,17 @@ public record RQ(
   }
 
   public RQ(Builder builder) {
-    this(builder.enabled, builder.rescoreLimit, builder.bits, builder.cache);
+    this(builder.enabled,
+        builder.rescoreLimit,
+        builder.rescoreFactor,
+        builder.bits,
+        builder.cache);
   }
 
   public static class Builder implements ObjectBuilder<RQ> {
     private boolean enabled = true;
     private Integer rescoreLimit;
+    private Float rescoreFactor;
     private Integer bits;
     private Boolean cache;
 
@@ -48,6 +54,11 @@ public record RQ(
 
     public Builder rescoreLimit(int rescoreLimit) {
       this.rescoreLimit = rescoreLimit;
+      return this;
+    }
+
+    public Builder rescoreFactor(float rescoreFactor) {
+      this.rescoreFactor = rescoreFactor;
       return this;
     }
 
