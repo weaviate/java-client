@@ -288,21 +288,20 @@ public class Weaviate extends WeaviateContainer {
 
     /** User default OIDC provider for integration tests. */
     public Builder withMockOidc() {
-      return withOIDC(MockOidc.CLIENT_ID, MockOidc.ISSUER_OIDC_URL, "sub");
+      return withOidc(MockOidc.CLIENT_ID, MockOidc.ISSUER_OIDC_URL, "sub");
 
     }
 
-    public Builder withOIDC(String clientId, String issuer, String usernameClaim) {
+    public Builder withOidc(String clientId, String issuer, String usernameClaim, String... adminlistUsers) {
       enableAnonymousAccess(false);
       environment.put("AUTHENTICATION_OIDC_ENABLED", "true");
       environment.put("AUTHENTICATION_OIDC_CLIENT_ID", clientId);
       environment.put("AUTHENTICATION_OIDC_ISSUER", issuer);
       environment.put("AUTHENTICATION_OIDC_USERNAME_CLAIM", usernameClaim);
       environment.put("AUTHENTICATION_OIDC_GROUPS_CLAIM", "groups");
-      environment.put("AUTHENTICATION_OIDC_SCOPERS", "openid,groups");
-      // environment.put("AUTHENTICATION_APIKEY_USERS", "admin-user");
-      // environment.put("AUTHENTICATION_ADMINLIST_ENABLED", "true");
-      // environment.put("AUTHENTICATION_ADMINLIST_USERS", "admin-user");
+      environment.put("AUTHENTICATION_OIDC_SCOPES", "openid,groups");
+      environment.put("AUTHORIZATION_ADMINLIST_ENABLED", Boolean.toString(adminlistUsers.length > 0));
+      environment.put("AUTHORIZATION_ADMINLIST_USERS", String.join(",", Arrays.asList(adminlistUsers)));
       return this;
     }
 

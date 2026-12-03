@@ -48,15 +48,26 @@ public class OidcSupportITest extends ConcurrentTest {
   private static final ContainerGroup wcsContainer = Container.compose(
       Weaviate.custom().withMockOidc().build(), MockOidc.issuer(), MockOidc.helper());
 
-  private static final String OKTA_CLIENT_ID = "0oa7e9ipdkVZRUcxo5d7";
+  private static final String OKTA_USERNAME_PASSWORD_CLIENT_ID = "0oa7iz2g41rNxv95B5d7";
+  private static final String OKTA_CC_CLIENT_ID = "0oa7e9ipdkVZRUcxo5d7";
   private static final String OKTA_CLIENT_SECRET = System.getenv("OKTA_CLIENT_SECRET");
 
   /**
    * Weaviate container that uses Okta's dummy OIDC provider.
    * Supports ClientCredentials flow.
    */
-  private static final Weaviate oktaContainer = Weaviate.custom()
-      .withOIDC(OKTA_CLIENT_ID, "https://dev-32300990.okta.com/oauth2/aus7e9kxbwYQB0eht5d7", "sub")
+  private static final Weaviate oktaCCContainer = Weaviate.custom()
+      .withOidc(OKTA_CC_CLIENT_ID, "https://dev-32300990.okta.com/oauth2/aus7e9kxbwYQB0eht5d7", "cid",
+          OKTA_CC_CLIENT_ID)
+      .build();
+
+  /**
+   * Weaviate container that uses Okta's dummy OIDC provider.
+   * Supports ResourceOwnerPassword flow.
+   */
+  private static final Weaviate oktaUsernamePasswordContainer = Weaviate.custom()
+      .withOidc(OKTA_USERNAME_PASSWORD_CLIENT_ID, "https://dev-32300990.okta.com/oauth2/aus7iz3tna3kckRWS5d7", "sub",
+          OKTA_DUMMY_CI_USERNAME)
       .build();
 
   @BeforeClass
@@ -107,14 +118,13 @@ public class OidcSupportITest extends ConcurrentTest {
     Assume.assumeTrue("no internet connection", hasInternetConnection());
 
     // Check normal resource owner password flow works.
-    var password = Authentication.resourceOwnerPasswordCredentials(
-        OKTA_CLIENT_SECRET,
+    var password = Authentication.resourceOwnerPassword(
         OKTA_DUMMY_CI_USERNAME,
         OKTA_DUMMY_CI_PW,
-        List.of());
+        List.of("openid"));
     var auth = SpyTokenProvider.spyOn(password);
-    pingWeaviate(oktaContainer, auth);
-    pingWeaviateAsync(oktaContainer, auth);
+    pingWeaviate(oktaUsernamePasswordContainer, auth);
+    pingWeaviateAsync(oktaUsernamePasswordContainer, auth);
 
     // Get the token obtained by the wrapped TokenProvider.
     var t = auth.getToken();
@@ -124,7 +134,7 @@ public class OidcSupportITest extends ConcurrentTest {
     // and cannot control it at test, all other "mocking" options are more
     // intrusive. Verify the new token is different from the one before.
     waitForExpiry(t);
-    pingWeaviate(oktaContainer, auth);
+    pingWeaviate(oktaUsernamePasswordContainer, auth);
 
     var newT = auth.getToken();
     Assertions.assertThat(newT.accessToken())
@@ -140,8 +150,8 @@ public class OidcSupportITest extends ConcurrentTest {
     // Check norwal client credentials flow works.
     var cc = Authentication.clientCredentials(OKTA_CLIENT_SECRET, List.of());
     var auth = SpyTokenProvider.spyOn(cc);
-    pingWeaviate(oktaContainer, auth);
-    pingWeaviateAsync(oktaContainer, auth);
+    pingWeaviate(oktaCCContainer, auth);
+    pingWeaviateAsync(oktaCCContainer, auth);
 
     // Get the token obtained by the wrapped TokenProvider.
     var t = auth.getToken();
@@ -151,7 +161,7 @@ public class OidcSupportITest extends ConcurrentTest {
     // and cannot control it at test, all other "mocking" options are more
     // intrusive. Verify the new token is different from the one before.
     waitForExpiry(t);
-    pingWeaviate(oktaContainer, auth);
+    pingWeaviate(oktaCCContainer, auth);
 
     var newT = auth.getToken();
     Assertions.assertThat(newT.accessToken())
