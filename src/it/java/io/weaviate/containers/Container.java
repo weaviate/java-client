@@ -28,6 +28,7 @@ public class Container {
   };
 
   public static class ContainerGroup implements Startable {
+    public static final Network NETWORK = Network.newNetwork();
     private final Weaviate weaviate;
     private final List<GenericContainer<?>> containers;
 
@@ -43,6 +44,10 @@ public class Container {
       return weaviate.getClient();
     }
 
+    public Weaviate getWeaviate() {
+      return weaviate;
+    }
+
     @Override
     public void start() {
       weaviate.start(); // testcontainers will resolve dependencies
@@ -52,13 +57,13 @@ public class Container {
     public void stop() {
       weaviate.stop();
       containers.stream()
-          .dropWhile(c -> c == MODEL2VEC || c == IMG2VEC_NEURAL || c == MINIO)
+          .dropWhile(c -> c == MODEL2VEC || c == IMG2VEC_NEURAL || c == MINIO || c instanceof MockOidc)
           .forEach(GenericContainer::stop);
     }
 
     private void setSharedNetwork() {
-      weaviate.setNetwork(Network.SHARED);
-      containers.forEach(c -> c.setNetwork(Network.SHARED));
+      weaviate.setNetwork(NETWORK);
+      containers.forEach(c -> c.setNetwork(NETWORK));
     }
 
     public TestRule asTestRule() {

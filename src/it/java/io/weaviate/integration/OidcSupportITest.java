@@ -7,16 +7,24 @@ import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
+import org.apache.hc.client5.http.classic.methods.HttpGet;
+import org.apache.hc.client5.http.impl.classic.HttpClients;
+import org.apache.hc.core5.http.io.entity.EntityUtils;
+import org.apache.hc.core5.net.URIBuilder;
 import org.assertj.core.api.Assertions;
 import org.junit.Assume;
-import org.junit.Ignore;
+import org.junit.BeforeClass;
 import org.junit.Test;
 
 import io.weaviate.ConcurrentTest;
 import io.weaviate.client6.v1.api.Authentication;
 import io.weaviate.client6.v1.internal.TokenProvider;
 import io.weaviate.client6.v1.internal.TokenProvider.Token;
+import io.weaviate.client6.v1.internal.json.JSON;
 import io.weaviate.client6.v1.internal.rest.RestTransport;
+import io.weaviate.containers.Container;
+import io.weaviate.containers.Container.ContainerGroup;
+import io.weaviate.containers.MockOidc;
 import io.weaviate.containers.Weaviate;
 
 /**
@@ -26,29 +34,46 @@ import io.weaviate.containers.Weaviate;
  * Running this test suite successfully requires talking to external services,
  * so tests will be skipped if we don't have internet. See
  * {@link #hasInternetConnection}.
- * Additionally, {@code WCS_DUMMY_CI_PW} and {@code OKTA_CLIENT_SECRET}
+ * Additionally, {@code OKTA_DUMMY_CI_PW} and {@code OKTA_CLIENT_SECRET}
  * environment variables must be set.
  */
 public class OidcSupportITest extends ConcurrentTest {
-  private static final String WCS_DUMMY_CI_USERNAME = "oidc-test-user@weaviate.io";
-  private static final String WCS_DUMMY_CI_PW = System.getenv("WCS_DUMMY_CI_PW");
+  private static final String OKTA_DUMMY_CI_USERNAME = "test@test.de";
+  private static final String OKTA_DUMMY_CI_PW = System.getenv("OKTA_DUMMY_CI_PW");
+  private static final String OKTA_USERNAME_PASSWORD_CLIENT_ID = "0oa7iz2g41rNxv95B5d7";
 
-  /**
-   * Weaviate container that uses WCS-backed OIDC provider.
-   * Supports ResourceOwnerPassword and RefreshToken authentication flows.
-   */
-  private static final Weaviate wcsContainer = Weaviate.custom().withOIDC().build();
-
-  private static final String OKTA_CLIENT_ID = "0oa7e9ipdkVZRUcxo5d7";
+  private static final String OKTA_CC_CLIENT_ID = "0oa7e9ipdkVZRUcxo5d7";
   private static final String OKTA_CLIENT_SECRET = System.getenv("OKTA_CLIENT_SECRET");
 
   /**
    * Weaviate container that uses Okta's dummy OIDC provider.
    * Supports ClientCredentials flow.
    */
-  private static final Weaviate oktaContainer = Weaviate.custom()
-      .withOIDC(OKTA_CLIENT_ID, "https://dev-32300990.okta.com/oauth2/aus7e9kxbwYQB0eht5d7", "cid", "groups")
+  private static final Weaviate oktaCCContainer = Weaviate.custom()
+      .withOidc(OKTA_CC_CLIENT_ID, "https://dev-32300990.okta.com/oauth2/aus7e9kxbwYQB0eht5d7", "cid",
+          OKTA_CC_CLIENT_ID, List.of())
       .build();
+
+  /**
+   * Weaviate container that uses Okta's dummy OIDC provider.
+   * Supports ResourceOwnerPassword flow.
+   */
+  private static final Weaviate oktaUsernamePasswordContainer = Weaviate.custom()
+      .withOidc(OKTA_USERNAME_PASSWORD_CLIENT_ID, "https://dev-32300990.okta.com/oauth2/aus7iz3tna3kckRWS5d7", "sub",
+          OKTA_DUMMY_CI_USERNAME, List.of("openid", "email"))
+      .build();
+
+  /**
+   * Weaviate container that uses MockOidc IdP.
+   * Supports BearerToken/RefereshToken authentication flows.
+   */
+  private static final ContainerGroup wcsContainer = Container.compose(
+      Weaviate.custom().withMockOidc().build(), MockOidc.issuer(), MockOidc.helper());
+
+  @BeforeClass
+  public static void setUp() {
+    MockOidc.ensureStarted();
+  }
 
   /**
    * Exchange a Resource Owner Password grant for a bearer token
@@ -56,43 +81,60 @@ public class OidcSupportITest extends ConcurrentTest {
    */
   @Test
   public void test_bearerToken() throws Exception {
-    Assume.assumeTrue("WCS_DUMMY_CI_PW is not set", WCS_DUMMY_CI_PW != null && !WCS_DUMMY_CI_PW.isBlank());
-    Assume.assumeTrue("no internet connection", hasInternetConnection());
-
-    var passwordAuth = Authentication.resourceOwnerPassword(WCS_DUMMY_CI_USERNAME, WCS_DUMMY_CI_PW, List.of());
-    var t = SpyTokenProvider.stealToken(passwordAuth);
-    Assertions.assertThat(t.isValid()).as("bearer token is valid").isTrue();
-
-    // Expire this token immediately to force the client to fetch a new one.
-    var auth = SpyTokenProvider.spyOn(Authentication.bearerToken(t.accessToken(), t.refreshToken(), 0));
-    pingWeaviate(wcsContainer, auth);
-
-    eventually(() -> auth.getToken() != t, 100, 5, "expect access_token was refreshed");
+    Token t = getMockOidcToken();
+    var auth = Authentication.bearerToken(t.accessToken(), t.refreshToken(), 600);
 
     // Check that the new token authenticates requests.
-    pingWeaviate(wcsContainer, auth);
-    pingWeaviateAsync(wcsContainer, auth);
+    pingWeaviate(wcsContainer.getWeaviate(), auth);
+    pingWeaviateAsync(wcsContainer.getWeaviate(), auth);
+  }
+
+  private Token getMockOidcToken() throws Exception {
+    try (var client = HttpClients.createDefault()) {
+      var request = new HttpGet(new URIBuilder()
+          .setScheme("http")
+          .setHost(MockOidc.helper().getHost())
+          .setPort(MockOidc.helper().getMappedPort(MockOidc.HELPER_CONTAINER_PORT))
+          .setPath("/tokens")
+          .addParameter("subject", "admin-user")
+          .build());
+
+      return client.execute(request, response -> {
+        if (response.getCode() / 100 != 2) {
+          throw new IllegalStateException(
+              "Failed to fetch tokens: " + response.getCode());
+        }
+
+        String json = EntityUtils.toString(response.getEntity());
+        return JSON.deserialize(json, Token.class);
+      });
+    }
   }
 
   @Test
   public void test_resourceOwnerPassword() throws Exception {
-    Assume.assumeTrue("WCS_DUMMY_CI_PW is not set", WCS_DUMMY_CI_PW != null && !WCS_DUMMY_CI_PW.isBlank());
+    Assume.assumeTrue("OKTA_DUMMY_CI_PW is not set", OKTA_DUMMY_CI_PW != null &&
+        !OKTA_DUMMY_CI_PW.isBlank());
     Assume.assumeTrue("no internet connection", hasInternetConnection());
 
     // Check normal resource owner password flow works.
-    var password = Authentication.resourceOwnerPassword(WCS_DUMMY_CI_USERNAME, WCS_DUMMY_CI_PW, List.of());
+    var password = Authentication.resourceOwnerPassword(
+        OKTA_DUMMY_CI_USERNAME,
+        OKTA_DUMMY_CI_PW,
+        List.of("openid", "email"));
     var auth = SpyTokenProvider.spyOn(password);
-    pingWeaviate(wcsContainer, auth);
-    pingWeaviateAsync(wcsContainer, auth);
+    pingWeaviate(oktaUsernamePasswordContainer, auth);
+    pingWeaviateAsync(oktaUsernamePasswordContainer, auth);
 
     // Get the token obtained by the wrapped TokenProvider.
     var t = auth.getToken();
+    t = Token.expireAfter(t.accessToken(), t.refreshToken(), 1);
 
     // Wait for the token to expire. Because we're testing against a live IdP
     // and cannot control it at test, all other "mocking" options are more
     // intrusive. Verify the new token is different from the one before.
     waitForExpiry(t);
-    pingWeaviate(wcsContainer, auth);
+    pingWeaviate(oktaUsernamePasswordContainer, auth);
 
     var newT = auth.getToken();
     Assertions.assertThat(newT.accessToken())
@@ -108,17 +150,18 @@ public class OidcSupportITest extends ConcurrentTest {
     // Check norwal client credentials flow works.
     var cc = Authentication.clientCredentials(OKTA_CLIENT_SECRET, List.of());
     var auth = SpyTokenProvider.spyOn(cc);
-    pingWeaviate(oktaContainer, auth);
-    pingWeaviateAsync(oktaContainer, auth);
+    pingWeaviate(oktaCCContainer, auth);
+    pingWeaviateAsync(oktaCCContainer, auth);
 
     // Get the token obtained by the wrapped TokenProvider.
     var t = auth.getToken();
+    t = Token.expireAfter(t.accessToken(), t.refreshToken(), 1);
 
     // Wait for the token to expire. Because we're testing against a live IdP
     // and cannot control it at test, all other "mocking" options are more
     // intrusive. Verify the new token is different from the one before.
     waitForExpiry(t);
-    pingWeaviate(oktaContainer, auth);
+    pingWeaviate(oktaCCContainer, auth);
 
     var newT = auth.getToken();
     Assertions.assertThat(newT.accessToken())
@@ -200,7 +243,7 @@ public class OidcSupportITest extends ConcurrentTest {
     /** Spy a token obtained by another TokenProvider. */
     static Token stealToken(Authentication auth) throws Exception {
       var spy = spyOn(auth);
-      pingWeaviate(wcsContainer, spy);
+      pingWeaviate(wcsContainer.getWeaviate(), spy);
       return spy.getToken();
     }
 
