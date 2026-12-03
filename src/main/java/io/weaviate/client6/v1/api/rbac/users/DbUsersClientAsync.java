@@ -1,6 +1,7 @@
 package io.weaviate.client6.v1.api.rbac.users;
 
 import java.io.IOException;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
@@ -22,7 +23,21 @@ public class DbUsersClientAsync extends NamespacedUsersClientAsync {
    * @return API key for the created user.
    */
   public CompletableFuture<String> create(String userId) throws IOException {
-    return this.restTransport.performRequestAsync(new CreateDbUserRequest(userId), CreateDbUserRequest._ENDPOINT);
+    return this.restTransport.performRequestAsync(CreateDbUserRequest.of(userId, ObjectBuilder.identity()),
+        CreateDbUserRequest._ENDPOINT);
+  }
+
+  /**
+   * Create a new "db" user.
+   *
+   * @param userId User ID.
+   * @param fn     Lambda expression for optional parameters.
+   * @return API key for the created user.
+   */
+  public CompletableFuture<String> create(String userId,
+      Function<CreateDbUserRequest.Builder, ObjectBuilder<CreateDbUserRequest>> fn)
+      throws IOException {
+    return this.restTransport.performRequestAsync(CreateDbUserRequest.of(userId, fn), CreateDbUserRequest._ENDPOINT);
   }
 
   /**
@@ -60,6 +75,17 @@ public class DbUsersClientAsync extends NamespacedUsersClientAsync {
    */
   public CompletableFuture<String> rotateKey(String userId) throws IOException {
     return this.restTransport.performRequestAsync(new RotateDbUserKeyRequest(userId), RotateDbUserKeyRequest._ENDPOINT);
+  }
+
+  /**
+   * Update user expiration time.
+   *
+   * @param userId     User ID.
+   * @param expiration New expiration. Set {@code null} to disable expiration.
+   */
+  public CompletableFuture<Void> updateUserExpiration(String userId, OffsetDateTime expiration) throws IOException {
+    return this.restTransport.performRequestAsync(new UpdateDbUserExpirationRequest(userId, expiration),
+        UpdateDbUserExpirationRequest._ENDPOINT);
   }
 
   /**

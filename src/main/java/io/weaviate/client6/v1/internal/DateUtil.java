@@ -2,6 +2,9 @@ package io.weaviate.client6.v1.internal;
 
 import java.io.IOException;
 import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.temporal.ChronoField;
 
 import com.google.gson.Gson;
 import com.google.gson.TypeAdapter;
@@ -15,9 +18,26 @@ public final class DateUtil {
   private DateUtil() {
   }
 
+  private static final DateTimeFormatter RFC3339 = new DateTimeFormatterBuilder()
+      .append(DateTimeFormatter.ISO_LOCAL_DATE)
+      .appendLiteral('T')
+      .appendValue(ChronoField.HOUR_OF_DAY, 2)
+      .appendLiteral(':')
+      .appendValue(ChronoField.MINUTE_OF_HOUR, 2)
+      .appendLiteral(':')
+      .appendValue(ChronoField.SECOND_OF_MINUTE, 2)
+      .appendFraction(ChronoField.NANO_OF_SECOND, 0, 9, true)
+      .appendOffsetId()
+      .toFormatter();
+
   /** Convert ISO8601-formatted time string to {@link OffsetDateTime}. */
   public static OffsetDateTime fromISO8601(String iso8601) {
     return OffsetDateTime.parse(iso8601);
+  }
+
+  /** Format {@link OffsetDateTime} as RFC3339 timestamp. */
+  public static String toRFC3339(OffsetDateTime odt) {
+    return odt.format(RFC3339);
   }
 
   public static enum CustomTypeAdapterFactory implements TypeAdapterFactory {
@@ -34,7 +54,7 @@ public final class DateUtil {
 
         @Override
         public void write(JsonWriter out, OffsetDateTime value) throws IOException {
-          out.value(value.toString());
+          out.value(toRFC3339(value));
         }
 
         @Override
