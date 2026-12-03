@@ -58,7 +58,7 @@ public class OidcSupportITest extends ConcurrentTest {
    */
   private static final Weaviate oktaCCContainer = Weaviate.custom()
       .withOidc(OKTA_CC_CLIENT_ID, "https://dev-32300990.okta.com/oauth2/aus7e9kxbwYQB0eht5d7", "cid",
-          OKTA_CC_CLIENT_ID)
+          OKTA_CC_CLIENT_ID, List.of())
       .build();
 
   /**
@@ -67,7 +67,7 @@ public class OidcSupportITest extends ConcurrentTest {
    */
   private static final Weaviate oktaUsernamePasswordContainer = Weaviate.custom()
       .withOidc(OKTA_USERNAME_PASSWORD_CLIENT_ID, "https://dev-32300990.okta.com/oauth2/aus7iz3tna3kckRWS5d7", "sub",
-          OKTA_DUMMY_CI_USERNAME)
+          OKTA_DUMMY_CI_USERNAME, List.of("openid", "email"))
       .build();
 
   @BeforeClass
@@ -121,7 +121,7 @@ public class OidcSupportITest extends ConcurrentTest {
     var password = Authentication.resourceOwnerPassword(
         OKTA_DUMMY_CI_USERNAME,
         OKTA_DUMMY_CI_PW,
-        List.of("openid"));
+        List.of("openid", "email"));
     var auth = SpyTokenProvider.spyOn(password);
     pingWeaviate(oktaUsernamePasswordContainer, auth);
     pingWeaviateAsync(oktaUsernamePasswordContainer, auth);
