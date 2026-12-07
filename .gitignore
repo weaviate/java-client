@@ -6,6 +6,8 @@
 .settings
 # Idea
 .idea
+# OpenIdea
+.openidea
 *.iml
 # Maven
 target/
