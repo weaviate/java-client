@@ -1,11 +1,13 @@
 package io.weaviate.integration;
 
 import java.io.IOException;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.assertj.core.api.Assertions;
 import org.assertj.core.api.InstanceOfAssertFactories;
+import org.junit.Assume;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
@@ -50,11 +52,15 @@ public class RbacITest extends ConcurrentTest {
   /** Name of the viewer role, which exists by default. */
   private static final String VIEWER_ROLE = "viewer";
 
+  /** Optional license key. */
+  private static final String LICENSE_KEY = System.getenv("WEAVIATE_LICENSE_KEY");
+
   private static final ContainerGroup container = Container.compose(
       Weaviate.custom()
           .withAdminUsers(ADMIN_USER)
           .withApiKeys(API_KEY)
           .withRbac()
+          .withLicenseKey(LICENSE_KEY)
           .withMockOidc() // Enable OIDC to have Weaviate return different user types (db, db_env, oidc)
           .build(),
       MockOidc.issuer());
@@ -302,6 +308,27 @@ public class RbacITest extends ConcurrentTest {
         .as("role revoked")
         .extracting(Role::name)
         .doesNotContain(roleName);
+  }
+
+  @Test
+  public void test_userExpiration() throws IOException {
+    Assume.assumeTrue("license key provided", LICENSE_KEY != null && !LICENSE_KEY.isBlank());
+
+    OffsetDateTime now = OffsetDateTime.now();
+    client.users.db.create("mayfly", u -> u.expiration(now.plusDays(1)));
+
+    DbUser mayfly = client.users.db.byName("mayfly").orElseThrow();
+    Assertions.assertThat(mayfly)
+        .as("original expiry")
+        .extracting(DbUser::userExpiresAt)
+        .matches(expiry -> expiry.minusDays(1).equals(now));
+
+    client.users.db.updateUserExpiration("mayfly", now.plusDays(2));
+    mayfly = client.users.db.byName("mayfly").orElseThrow();
+    Assertions.assertThat(mayfly)
+        .as("updated expiry")
+        .extracting(DbUser::userExpiresAt)
+        .matches(expiry -> expiry.minusDays(2).equals(now));
   }
 
   /**

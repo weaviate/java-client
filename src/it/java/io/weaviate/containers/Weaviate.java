@@ -254,6 +254,12 @@ public class Weaviate extends WeaviateContainer {
       return this;
     }
 
+    /** Enable Enterprise features for this container. */
+    public Builder withLicenseKey(String licenseKey) {
+      environment.put("LICENSE_KEY", licenseKey);
+      return this;
+    }
+
     /**
      * Enable API-Key authentication for this container.
      *
