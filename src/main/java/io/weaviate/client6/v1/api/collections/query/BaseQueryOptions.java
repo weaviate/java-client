@@ -142,7 +142,7 @@ public record BaseQueryOptions(
 
     /** Combine several conditions using with an AND operator. */
     public final SelfT filters(Filter... filters) {
-      Arrays.stream(filters).map(this::filters);
+      Arrays.stream(filters).forEach(this::filters);
       return (SelfT) this;
     }
 
