@@ -74,7 +74,7 @@ public record Bm25(
         .addAllProperties(queryProperties);
 
     if (searchOperator != null) {
-      searchOperator.appendTo(bm25);
+      bm25.setSearchOperator(searchOperator.toProto());
     }
     req.setBm25Search(bm25);
   }

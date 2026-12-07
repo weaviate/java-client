@@ -184,6 +184,10 @@ public record Hybrid(
       hybrid.setQuery(combined.query().get(0));
     }
 
+    if (searchOperator != null) {
+      hybrid.setBm25SearchOperator(searchOperator.toProto());
+    }
+
     if (alpha != null) {
       hybrid.setAlpha(alpha);
       hybrid.setAlphaParam(alpha);
