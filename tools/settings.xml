@@ -1,0 +1,30 @@
+<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0
+                          https://maven.apache.org/xsd/settings-1.0.0.xsd">
+  <servers>
+    <server>
+      <!-- central is the default server name -->
+      <!-- https://central.sonatype.org/publish/publish-portal-maven/#credentials -->
+      <id>central</id>
+      <username>${env.MAVEN_USERNAME}</username>
+      <password>${env.MAVEN_PASSWORD}</password>
+    </server>
+  </servers>
+  <mirrors/>
+  <proxies/>
+  <profiles>
+    <profile>
+      <id>weaviate-client-release</id>
+      <activation>
+        <activeByDefault>true</activeByDefault>
+      </activation>
+      <properties>
+        <maven.compiler.proc>full</maven.compiler.proc>
+        <gpg.keyname>${env.MAVEN_GPG_KEYNAME}</gpg.keyname>
+
+        <!-- Override these properties in CI to enable auto-publishing -->
+        <central-publishing.autoPublish>false</central-publishing.autoPublish>
+        <central-publishing.waitUntil>validated</central-publishing.waitUntil>
+      </properties>
+    </profile>
+  </profiles>
+</settings>
