@@ -17,6 +17,7 @@ import io.weaviate.client6.v1.api.collections.query.NearVector;
 import io.weaviate.client6.v1.api.collections.query.NearVectorTarget;
 import io.weaviate.client6.v1.api.collections.query.NearVideo;
 import io.weaviate.client6.v1.api.collections.query.Target;
+import io.weaviate.client6.v1.api.collections.query.TargetedNearObject;
 import io.weaviate.client6.v1.internal.ObjectBuilder;
 import io.weaviate.client6.v1.internal.grpc.GrpcTransport;
 import io.weaviate.client6.v1.internal.orm.CollectionDescriptor;
@@ -585,6 +586,11 @@ abstract class AbstractAggregateClient<ResponseT, GroupedResponseT> {
     return performRequest(Aggregation.of(filter, fn));
   }
 
+  /** Aggregate near-object results using explicit target vectors. */
+  public ResponseT nearObject(TargetedNearObject filter, Function<Aggregation.Builder, ObjectBuilder<Aggregation>> fn) {
+    return performRequest(Aggregation.of(filter, fn));
+  }
+
   /**
    * Aggregate results of a near object query.
    *
@@ -640,6 +646,12 @@ abstract class AbstractAggregateClient<ResponseT, GroupedResponseT> {
    */
   public GroupedResponseT nearObject(NearObject filter, Function<Aggregation.Builder, ObjectBuilder<Aggregation>> fn,
       GroupBy groupBy) {
+    return performRequest(Aggregation.of(filter, fn), groupBy);
+  }
+
+  /** Aggregate and group near-object results using explicit target vectors. */
+  public GroupedResponseT nearObject(TargetedNearObject filter,
+      Function<Aggregation.Builder, ObjectBuilder<Aggregation>> fn, GroupBy groupBy) {
     return performRequest(Aggregation.of(filter, fn), groupBy);
   }
 

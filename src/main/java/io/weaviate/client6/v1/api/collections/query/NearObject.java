@@ -53,6 +53,22 @@ public record NearObject(
     }
   }
 
+  /** Select one named vector index for this search. */
+  public TargetedNearObject withTargetVector(String vectorName) {
+    return withTarget(Target.uuid(vectorName, uuid));
+  }
+
+  /**
+   * Select target vector indexes, optionally with a combination method and weights.
+   * Only the target configuration is used; this query supplies the object UUID.
+   *
+   * @see Target#uuid(String, String)
+   * @see Target#manualWeights(String, Target.VectorWeight...)
+   */
+  public TargetedNearObject withTarget(Target target) {
+    return new TargetedNearObject(this, target);
+  }
+
   @Override
   public final void appendTo(WeaviateProtoSearchGet.SearchRequest.Builder req) {
     common.appendTo(req);

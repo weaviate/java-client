@@ -408,6 +408,18 @@ songs.query.nearImage("base64-encoded-image");
 > [!TIP]
 > The first object returned in a NearObject query will _always_ be the search object itself. To filter it out, use the `.excludeSelf()` helper as in the example above.
 
+For a collection with named vectors, choose the vector used for a near-object search:
+
+```java
+songs.query.nearObject(NearObject.of(yellowSubmarine.uuid()).withTargetVector("title"));
+
+// Combine several named vectors using the same Target options as nearText.
+songs.query.nearObject(NearObject.of(yellowSubmarine.uuid())
+    .withTarget(Target.average(yellowSubmarine.uuid(), "title", "lyrics")));
+```
+
+The UUID passed to `nearObject` identifies the search object; the `Target` supplies the vector names and combination settings. Omitting the target retains the default behaviour.
+
 
 #### Keyword and Hybrid search
 
