@@ -2,7 +2,7 @@ package io.weaviate.integration;
 
 import java.io.IOException;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -320,14 +320,14 @@ public class RbacITest extends ConcurrentTest {
     requireAtLeast(Version.V141);
     Assume.assumeTrue("license key provided", LICENSE_KEY != null && !LICENSE_KEY.isBlank());
 
-    OffsetDateTime now = OffsetDateTime.now().withOffsetSameLocal(ZoneOffset.UTC);
+    OffsetDateTime now = OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS);
     client.users.db.create("mayfly", u -> u.expiration(now.plusDays(1)));
 
     DbUser mayfly = client.users.db.byName("mayfly").orElseThrow();
     Assertions.assertThat(mayfly)
         .as("original expiry")
         .extracting(DbUser::userExpiresAt)
-        .extracting(expiry -> expiry.minusDays(1).withOffsetSameLocal(ZoneOffset.UTC))
+        .extracting(expiry -> expiry.minusDays(1).truncatedTo(ChronoUnit.SECONDS))
         .isEqualTo(now);
 
     client.users.db.updateUserExpiration("mayfly", now.plusDays(2));
@@ -335,7 +335,7 @@ public class RbacITest extends ConcurrentTest {
     Assertions.assertThat(mayfly)
         .as("updated expiry")
         .extracting(DbUser::userExpiresAt)
-        .extracting(expiry -> expiry.minusDays(2).withOffsetSameLocal(ZoneOffset.UTC))
+        .extracting(expiry -> expiry.minusDays(2).truncatedTo(ChronoUnit.SECONDS))
         .isEqualTo(now);
 
     client.users.db.updateUserExpiration("mayfly", null);
