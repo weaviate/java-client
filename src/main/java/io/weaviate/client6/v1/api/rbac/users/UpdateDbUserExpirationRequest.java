@@ -17,7 +17,7 @@ public record UpdateDbUserExpirationRequest(String userId, OffsetDateTime expira
       request -> Collections.emptyMap(),
       request -> {
         Map<String, Object> body = null;
-        if (request.expiration == null) {
+        if (request.expiration != null) {
           body = Map.of("expiresAt", request.expiration());
         } else {
           body = Map.of("neverExpires", true);
