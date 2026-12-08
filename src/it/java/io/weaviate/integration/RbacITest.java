@@ -21,6 +21,7 @@ import io.weaviate.client6.v1.api.rbac.CollectionsPermission;
 import io.weaviate.client6.v1.api.rbac.DataPermission;
 import io.weaviate.client6.v1.api.rbac.GroupsPermission;
 import io.weaviate.client6.v1.api.rbac.McpPermission;
+import io.weaviate.client6.v1.api.rbac.NamespacesPermission;
 import io.weaviate.client6.v1.api.rbac.NodesPermission;
 import io.weaviate.client6.v1.api.rbac.Permission;
 import io.weaviate.client6.v1.api.rbac.ReplicatePermission;
@@ -71,8 +72,6 @@ public class RbacITest extends ConcurrentTest {
 
   @BeforeClass
   public static void __() {
-    // TODO(dyma): remove once namespace permissions are supported (v1.38 feature)
-    ConcurrentTest.requireAtMost(Weaviate.Version.V137);
     MockOidc.ensureStarted();
   }
 
@@ -109,6 +108,10 @@ public class RbacITest extends ConcurrentTest {
           McpPermission.Action.CREATE,
           McpPermission.Action.READ,
           McpPermission.Action.UPDATE));
+    });
+    requireAtLeast(Weaviate.Version.V138, () -> {
+      permissions.add(
+          Permission.namespace("*", NamespacesPermission.Action.MANAGE));
     });
 
     // Act: create role

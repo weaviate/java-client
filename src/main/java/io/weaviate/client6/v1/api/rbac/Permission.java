@@ -34,8 +34,9 @@ public interface Permission {
     COLLECTIONS("collections"),
     DATA("data"),
     GROUPS("groups"),
-    ROLES("roles"),
+    NAMESPACES("namespaces"),
     NODES("nodes"),
+    ROLES("roles"),
     TENANTS("tenants"),
     REPLICATE("replicate"),
     USERS("users"),
@@ -128,6 +129,14 @@ public interface Permission {
   public static NodesPermission nodes(String collection, NodesPermission.Action... actions) {
     checkDeprecation(actions);
     return new NodesPermission(collection, NodeVerbosity.VERBOSE, actions);
+  }
+
+  /**
+   * Create {@link NamespacesPermission}.
+   */
+  public static NamespacesPermission namespace(String namespace, NamespacesPermission.Action... actions) {
+    checkDeprecation(actions);
+    return new NamespacesPermission(namespace, actions);
   }
 
   /**
@@ -229,6 +238,7 @@ public interface Permission {
       addAdapter(gson, Permission.Kind.DATA, DataPermission.class);
       addAdapter(gson, Permission.Kind.GROUPS, GroupsPermission.class);
       addAdapter(gson, Permission.Kind.ROLES, RolesPermission.class);
+      addAdapter(gson, Permission.Kind.NAMESPACES, NamespacesPermission.class);
       addAdapter(gson, Permission.Kind.NODES, NodesPermission.class);
       addAdapter(gson, Permission.Kind.TENANTS, TenantsPermission.class);
       addAdapter(gson, Permission.Kind.MCP, McpPermission.class);
