@@ -38,6 +38,7 @@ import io.weaviate.containers.Container;
 import io.weaviate.containers.Container.ContainerGroup;
 import io.weaviate.containers.MockOidc;
 import io.weaviate.containers.Weaviate;
+import io.weaviate.containers.Weaviate.Version;
 
 public class RbacITest extends ConcurrentTest {
   private static final String ADMIN_USER = "admin-alex";
@@ -312,6 +313,7 @@ public class RbacITest extends ConcurrentTest {
 
   @Test
   public void test_userExpiration() throws IOException {
+    requireAtLeast(Version.V141);
     Assume.assumeTrue("license key provided", LICENSE_KEY != null && !LICENSE_KEY.isBlank());
 
     OffsetDateTime now = OffsetDateTime.now();

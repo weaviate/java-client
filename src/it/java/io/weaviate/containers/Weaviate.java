@@ -45,7 +45,10 @@ public class Weaviate extends WeaviateContainer {
     V135(1, 35, 2),
     V136(1, 36, 9),
     V137(1, 37, 7),
-    V138(1, 38, 2);
+    V138(1, 38, 2),
+    V139(1, 39, 17),
+    V140(1, 40, 10),
+    V141(1, 41, 1);
 
     public final SemanticVersion semver;
 
