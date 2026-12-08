@@ -326,7 +326,8 @@ public class RbacITest extends ConcurrentTest {
     Assertions.assertThat(mayfly)
         .as("original expiry")
         .extracting(DbUser::userExpiresAt)
-        .matches(expiry -> expiry.minusDays(1).equals(now));
+        .extracting(expiry -> expiry.minusDays(1))
+        .isEqualTo(now);
 
     client.users.db.updateUserExpiration("mayfly", now.plusDays(2));
     mayfly = client.users.db.byName("mayfly").orElseThrow();
@@ -335,6 +336,13 @@ public class RbacITest extends ConcurrentTest {
         .extracting(DbUser::userExpiresAt)
         .extracting(expiry -> expiry.minusDays(2))
         .isEqualTo(now);
+
+    client.users.db.updateUserExpiration("mayfly", null);
+    mayfly = client.users.db.byName("mayfly").orElseThrow();
+    Assertions.assertThat(mayfly)
+        .as("no expiry")
+        .extracting(DbUser::userExpiresAt)
+        .isNull();
   }
 
   /**
