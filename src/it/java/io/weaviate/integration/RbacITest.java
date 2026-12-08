@@ -330,7 +330,8 @@ public class RbacITest extends ConcurrentTest {
     Assertions.assertThat(mayfly)
         .as("updated expiry")
         .extracting(DbUser::userExpiresAt)
-        .matches(expiry -> expiry.minusDays(2).equals(now));
+        .extracting(expiry -> expiry.minusDays(2))
+        .isEqualTo(now);
   }
 
   /**
