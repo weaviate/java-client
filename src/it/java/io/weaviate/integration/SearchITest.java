@@ -803,7 +803,7 @@ public class SearchITest extends ConcurrentTest {
     // Act
     var got = things.query.nearText(
         "office supplies",
-        nt -> nt.rerank(Rerank.by("price",
+        nt -> nt.rerank(Rerank.by("title",
             rank -> rank.query("cheaper first"))));
 
     // Assert: ranking not important really, just that the request was valid.
@@ -953,7 +953,7 @@ public class SearchITest extends ConcurrentTest {
     Assertions.assertThat(got).hasSameSizeAs(baseline);
     Assertions.assertThat(got).doesNotContainSequence(baseline);
   }
-  
+
   @Test
   public void testDiversity() throws Exception {
     Version.V137.orSkip();
