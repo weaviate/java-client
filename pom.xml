@@ -398,30 +398,6 @@
           </executions>
         </plugin>
         <plugin>
-          <groupId>org.apache.maven.plugins</groupId>
-          <artifactId>maven-gpg-plugin</artifactId>
-          <version>3.2.8</version>
-          <executions>
-            <execution>
-              <id>sign-artifacts</id>
-              <phase>deploy</phase>
-              <goals>
-                <goal>sign</goal>
-              </goals>
-              <configuration>
-                <!-- ${gpg.keyname} is set in settings.xml from settings.tar.gpg archive -->
-                <useAgent>true</useAgent>
-                <bestPractices>true</bestPractices>
-                <gpgArguments>
-                  <arg>--batch</arg>
-                  <arg>--pinentry-mode</arg>
-                  <arg>loopback</arg>
-                </gpgArguments>
-              </configuration>
-            </execution>
-          </executions>
-        </plugin>
-        <plugin>
           <artifactId>maven-jar-plugin</artifactId>
           <version>3.2.0</version>
         </plugin>
@@ -430,29 +406,55 @@
           <version>3.0.0-M1</version>
         </plugin>
 
-        <!-- Maven includes maven-deploy-plugin by default, but we want to delegate -->
-        <!-- deployement to a third-party plugin. We add this entry to override <skip> -->
-        <!-- and ensure we dont' accidentaily publish twice. -->
+        <!-- `mvn deploy` only stages the artifacts in target/staging-deploy, -->
+        <!-- so it is safe to run locally. `mvn jreleaser:deploy` then signs -->
+        <!-- the staged files and uploads them to Maven Central. -->
         <plugin>
           <artifactId>maven-deploy-plugin</artifactId>
-          <version>3.0.0-M1</version>
+          <version>3.1.4</version>
           <configuration>
-            <skip>true</skip>
+            <altDeploymentRepository>local::file:${project.build.directory}/staging-deploy</altDeploymentRepository>
           </configuration>
         </plugin>
 
         <plugin>
-          <groupId>org.sonatype.central</groupId>
-          <artifactId>central-publishing-maven-plugin</artifactId>
-          <version>0.12.0</version>
-          <extensions>true</extensions>
+          <groupId>org.jreleaser</groupId>
+          <artifactId>jreleaser-maven-plugin</artifactId>
+          <version>1.27.0</version>
           <configuration>
-            <!-- Auto-publishing is disabled by default to prevent accidental deployments. -->
-            <!-- When testing, it is therefore safe to run `mvn deploy` from your local machine, -->
-            <!-- as publishing will require manual action. -->
-            <!-- In CI we override this option to true and waitUtil=published. -->
-            <autoPublish>${central-publishing.autoPublish}</autoPublish>
-            <waitUntil>${central-publishing.waitUntil}</waitUntil>
+            <jreleaser>
+              <signing>
+                <pgp>
+                  <active>ALWAYS</active>
+                  <armored>true</armored>
+                  <!-- Signs with the gpg binary; the key name and passphrase -->
+                  <!-- come from JRELEASER_GPG_KEYNAME and JRELEASER_GPG_PASSPHRASE. -->
+                  <mode>COMMAND</mode>
+                </pgp>
+              </signing>
+              <deploy>
+                <maven>
+                  <mavenCentral>
+                    <sonatype>
+                      <active>RELEASE</active>
+                      <url>https://central.sonatype.com/api/v1/publisher</url>
+                      <stagingRepositories>${project.build.directory}/staging-deploy</stagingRepositories>
+                    </sonatype>
+                  </mavenCentral>
+                  <nexus2>
+                    <snapshots>
+                      <active>SNAPSHOT</active>
+                      <snapshotUrl>https://central.sonatype.com/repository/maven-snapshots/</snapshotUrl>
+                      <applyMavenCentralRules>true</applyMavenCentralRules>
+                      <snapshotSupported>true</snapshotSupported>
+                      <closeRepository>true</closeRepository>
+                      <releaseRepository>true</releaseRepository>
+                      <stagingRepositories>${project.build.directory}/staging-deploy</stagingRepositories>
+                    </snapshots>
+                  </nexus2>
+                </maven>
+              </deploy>
+            </jreleaser>
           </configuration>
         </plugin>
 
@@ -535,12 +537,8 @@
             <artifactId>git-commit-id-plugin</artifactId>
       </plugin>
       <plugin>
-        <groupId>org.apache.maven.plugins</groupId>
-        <artifactId>maven-gpg-plugin</artifactId>
-      </plugin>
-      <plugin>
-        <groupId>org.sonatype.central</groupId>
-        <artifactId>central-publishing-maven-plugin</artifactId>
+        <groupId>org.jreleaser</groupId>
+        <artifactId>jreleaser-maven-plugin</artifactId>
       </plugin>
     </plugins>
     </build>
