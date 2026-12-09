@@ -24,12 +24,12 @@ public class SearchOperator {
     this.minimumOrTokensMatch = minimumOrTokensMatch;
   }
 
-  void appendTo(WeaviateProtoBaseSearch.BM25.Builder req) {
+  WeaviateProtoBaseSearch.SearchOperatorOptions.Builder toProto() {
     var options = WeaviateProtoBaseSearch.SearchOperatorOptions.newBuilder()
         .setOperator(operator);
     if (minimumOrTokensMatch != null) {
       options.setMinimumOrTokensMatch(minimumOrTokensMatch);
     }
-    req.setSearchOperator(options);
+    return options;
   }
 }
