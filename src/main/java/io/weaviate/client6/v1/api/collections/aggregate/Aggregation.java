@@ -74,7 +74,7 @@ public record Aggregation(
 
     /** Combine several conditions using with an AND operator. */
     public final Builder filters(Filter... filters) {
-      Arrays.stream(filters).map(this::filters);
+      Arrays.stream(filters).forEach(this::filters);
       return this;
     }
 
