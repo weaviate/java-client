@@ -3,62 +3,79 @@ on:
   push:
     tags:
       - '**'
-  pull_request:
-    # Release a new SNAPSHOT version every time a PR is merged to v6.
-    types: [closed]
-    branches: ['v6']
+
+permissions: {}
 
 jobs:
+  # Builds and stages the release artifacts, attests their provenance through
+  # GitHub's OIDC token, then signs and publishes them to Maven Central.
+  # Secrets are loaded only after the build. Users can check a jar with:
+  #   gh attestation verify client6-<version>.jar --repo weaviate/java-client
   release:
-    name: Deploy
-    if: >
-      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags'))
-      || (github.event_name == 'pull_request' && github.event.pull_request.merged == true)
+    name: Build, attest and publish
     runs-on: ubuntu-latest
     environment: release
+    permissions:
+      contents: read
+      id-token: write     # sign the attestation with the workflow's OIDC identity
+      attestations: write # store the attestation in the repository
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4
+        with:
+          distribution: "zulu"
+          java-version: "17"
+      - name: Build and stage artifacts
+        run: mvn -B -s ./tools/settings.xml -DskipTests deploy
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            target/staging-deploy/**/*.jar
+            target/staging-deploy/**/*.pom
+      - name: Verify provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          find target/staging-deploy -name '*.jar' -o -name '*.pom' | while read -r f; do
+            gh attestation verify "$f" --repo "$GITHUB_REPOSITORY"
+          done
       - name: Unpack secrets
         env:
           GPG_KEY: ${{ secrets.GPG_KEY }}
-        run: |
-          ./tools/decrypt_secret.sh
-      - name: Deploy
+        run: ./tools/decrypt_secret.sh
+      - name: Sign and publish
         env:
-          MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
-          MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
-          MAVEN_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
-          MAVEN_GPG_KEYNAME: ${{ secrets.MAVEN_GPG_KEYNAME }}
-          OKTA_DUMMY_CI_PW: ${{ secrets.OKTA_DUMMY_CI_PW }}
-          OKTA_CLIENT_SECRET: ${{ secrets.OKTA_CLIENT_SECRET }}
-          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-        run: |
-          export GPG_TTY=$(tty)
-          mvn -s ./tools/settings.xml \
-          -DskipTests \
-          -Dcentral-publishing.autoPublish=true \
-          -Dcentral-publishing.waitUntil=published \
-          deploy
-      - name: Archive artifacts
+          JRELEASER_GPG_KEYNAME: ${{ secrets.MAVEN_GPG_KEYNAME }}
+          JRELEASER_GPG_PASSPHRASE: ${{ secrets.MAVEN_GPG_PASSPHRASE }}
+          JRELEASER_MAVENCENTRAL_USERNAME: ${{ secrets.MAVEN_USERNAME }}
+          JRELEASER_MAVENCENTRAL_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
+        run: mvn -B jreleaser:deploy
+      - name: Upload staged artifacts
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: jar-files
-          path: "target/*.jar"
+          name: staging-deploy
+          path: target/staging-deploy
+          if-no-files-found: error
           retention-days: 1
+
   gh-release:
     name: Create a GitHub Release
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags')
     runs-on: ubuntu-latest
     needs: [ release ]
+    permissions:
+      contents: write
     steps:
       - name: Download artifacts to append to release
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
-          name: jar-files
-          path: target
+          name: staging-deploy
+          path: staging-deploy
       - name: Create a GitHub Release
         uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844 # v1
         with:
           generate_release_notes: true
           draft: true
-          files: target/*.jar
+          files: staging-deploy/**/*.jar
