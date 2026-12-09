@@ -1,11 +1,14 @@
 package io.weaviate.integration;
 
 import java.io.IOException;
+import java.time.OffsetDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
 import org.assertj.core.api.Assertions;
 import org.assertj.core.api.InstanceOfAssertFactories;
+import org.junit.Assume;
 import org.junit.BeforeClass;
 import org.junit.Test;
 
@@ -19,6 +22,7 @@ import io.weaviate.client6.v1.api.rbac.CollectionsPermission;
 import io.weaviate.client6.v1.api.rbac.DataPermission;
 import io.weaviate.client6.v1.api.rbac.GroupsPermission;
 import io.weaviate.client6.v1.api.rbac.McpPermission;
+import io.weaviate.client6.v1.api.rbac.NamespacesPermission;
 import io.weaviate.client6.v1.api.rbac.NodesPermission;
 import io.weaviate.client6.v1.api.rbac.Permission;
 import io.weaviate.client6.v1.api.rbac.ReplicatePermission;
@@ -36,6 +40,7 @@ import io.weaviate.containers.Container;
 import io.weaviate.containers.Container.ContainerGroup;
 import io.weaviate.containers.MockOidc;
 import io.weaviate.containers.Weaviate;
+import io.weaviate.containers.Weaviate.Version;
 
 public class RbacITest extends ConcurrentTest {
   private static final String ADMIN_USER = "admin-alex";
@@ -50,11 +55,15 @@ public class RbacITest extends ConcurrentTest {
   /** Name of the viewer role, which exists by default. */
   private static final String VIEWER_ROLE = "viewer";
 
+  /** Optional license key. */
+  private static final String LICENSE_KEY = System.getenv("WEAVIATE_LICENSE_KEY");
+
   private static final ContainerGroup container = Container.compose(
       Weaviate.custom()
           .withAdminUsers(ADMIN_USER)
           .withApiKeys(API_KEY)
           .withRbac()
+          .withLicenseKey(LICENSE_KEY)
           .withMockOidc() // Enable OIDC to have Weaviate return different user types (db, db_env, oidc)
           .build(),
       MockOidc.issuer());
@@ -64,8 +73,6 @@ public class RbacITest extends ConcurrentTest {
 
   @BeforeClass
   public static void __() {
-    // TODO(dyma): remove once namespace permissions are supported (v1.38 feature)
-    ConcurrentTest.requireAtMost(Weaviate.Version.V137);
     MockOidc.ensureStarted();
   }
 
@@ -102,6 +109,10 @@ public class RbacITest extends ConcurrentTest {
           McpPermission.Action.CREATE,
           McpPermission.Action.READ,
           McpPermission.Action.UPDATE));
+    });
+    requireAtLeast(Weaviate.Version.V138, () -> {
+      permissions.add(
+          Permission.namespace("*", NamespacesPermission.Action.MANAGE));
     });
 
     // Act: create role
@@ -302,6 +313,37 @@ public class RbacITest extends ConcurrentTest {
         .as("role revoked")
         .extracting(Role::name)
         .doesNotContain(roleName);
+  }
+
+  @Test
+  public void test_userExpiration() throws IOException {
+    requireAtLeast(Version.V141);
+    Assume.assumeTrue("license key provided", LICENSE_KEY != null && !LICENSE_KEY.isBlank());
+
+    OffsetDateTime now = OffsetDateTime.now().truncatedTo(ChronoUnit.SECONDS);
+    client.users.db.create("mayfly", u -> u.expiration(now.plusDays(1)));
+
+    DbUser mayfly = client.users.db.byName("mayfly").orElseThrow();
+    Assertions.assertThat(mayfly)
+        .as("original expiry")
+        .extracting(DbUser::userExpiresAt)
+        .extracting(expiry -> expiry.minusDays(1).truncatedTo(ChronoUnit.SECONDS))
+        .isEqualTo(now);
+
+    client.users.db.updateUserExpiration("mayfly", now.plusDays(2));
+    mayfly = client.users.db.byName("mayfly").orElseThrow();
+    Assertions.assertThat(mayfly)
+        .as("updated expiry")
+        .extracting(DbUser::userExpiresAt)
+        .extracting(expiry -> expiry.minusDays(2).truncatedTo(ChronoUnit.SECONDS))
+        .isEqualTo(now);
+
+    client.users.db.updateUserExpiration("mayfly", null);
+    mayfly = client.users.db.byName("mayfly").orElseThrow();
+    Assertions.assertThat(mayfly)
+        .as("no expiry")
+        .extracting(DbUser::userExpiresAt)
+        .isNull();
   }
 
   /**

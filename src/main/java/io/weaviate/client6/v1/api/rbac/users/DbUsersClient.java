@@ -1,6 +1,7 @@
 package io.weaviate.client6.v1.api.rbac.users;
 
 import java.io.IOException;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
@@ -27,14 +28,33 @@ public class DbUsersClient extends NamespacedUsersClient {
    *                              or the server being unavailable.
    */
   public String create(String userId) throws IOException {
-    return this.restTransport.performRequest(new CreateDbUserRequest(userId), CreateDbUserRequest._ENDPOINT);
+    return this.restTransport.performRequest(CreateDbUserRequest.of(userId, ObjectBuilder.identity()),
+        CreateDbUserRequest._ENDPOINT);
+  }
+
+  /**
+   * Create a new "db" user.
+   *
+   * @param userId User ID.
+   * @param fn     Lambda expression for optional parameters.
+   * @return API key for the created user.
+   * @throws WeaviateApiException in case the server returned with an
+   *                              error status code.
+   * @throws IOException          in case the request was not sent successfully
+   *                              due to a malformed request, a networking error
+   *                              or the server being unavailable.
+   */
+  public String create(String userId, Function<CreateDbUserRequest.Builder, ObjectBuilder<CreateDbUserRequest>> fn)
+      throws IOException {
+    return this.restTransport.performRequest(CreateDbUserRequest.of(userId, fn), CreateDbUserRequest._ENDPOINT);
   }
 
   /**
    * Delete a "db" user.
    *
    * @param userId User ID.
-   * @return {@code true} if the user was deleted, {@code false} if there was no user to delete.
+   * @return {@code true} if the user was deleted, {@code false} if there was no
+   *         user to delete.
    * @throws WeaviateApiException in case the server returned with an
    *                              error status code.
    * @throws IOException          in case the request was not sent successfully
@@ -49,7 +69,8 @@ public class DbUsersClient extends NamespacedUsersClient {
    * Activate a "db" user.
    *
    * @param userId User ID.
-   * @return {@code true} if the user was activated, {@code false} if the user was already active.
+   * @return {@code true} if the user was activated, {@code false} if the user was
+   *         already active.
    * @throws WeaviateApiException in case the server returned with an
    *                              error status code.
    * @throws IOException          in case the request was not sent successfully
@@ -64,7 +85,8 @@ public class DbUsersClient extends NamespacedUsersClient {
    * Deactivate a "db" user.
    *
    * @param userId User ID.
-   * @return {@code true} if the user was deactivated, {@code false} if the user was already deactivated.
+   * @return {@code true} if the user was deactivated, {@code false} if the user
+   *         was already deactivated.
    * @throws WeaviateApiException in case the server returned with an
    *                              error status code.
    * @throws IOException          in case the request was not sent successfully
@@ -87,6 +109,22 @@ public class DbUsersClient extends NamespacedUsersClient {
    */
   public String rotateKey(String userId) throws IOException {
     return this.restTransport.performRequest(new RotateDbUserKeyRequest(userId), RotateDbUserKeyRequest._ENDPOINT);
+  }
+
+  /**
+   * Update user expiration time.
+   *
+   * @param userId     User ID.
+   * @param expiration New expiration. Set {@code null} to disable expiration.
+   * @throws WeaviateApiException in case the server returned with an
+   *                              error status code.
+   * @throws IOException          in case the request was not sent successfully
+   *                              due to a malformed request, a networking error
+   *                              or the server being unavailable.
+   */
+  public void updateUserExpiration(String userId, OffsetDateTime expiration) throws IOException {
+    this.restTransport.performRequest(new UpdateDbUserExpirationRequest(userId, expiration),
+        UpdateDbUserExpirationRequest._ENDPOINT);
   }
 
   /**
