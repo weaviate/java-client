@@ -441,17 +441,6 @@
                       <stagingRepositories>${project.build.directory}/staging-deploy</stagingRepositories>
                     </sonatype>
                   </mavenCentral>
-                  <nexus2>
-                    <snapshots>
-                      <active>SNAPSHOT</active>
-                      <snapshotUrl>https://central.sonatype.com/repository/maven-snapshots/</snapshotUrl>
-                      <applyMavenCentralRules>true</applyMavenCentralRules>
-                      <snapshotSupported>true</snapshotSupported>
-                      <closeRepository>true</closeRepository>
-                      <releaseRepository>true</releaseRepository>
-                      <stagingRepositories>${project.build.directory}/staging-deploy</stagingRepositories>
-                    </snapshots>
-                  </nexus2>
                 </maven>
               </deploy>
             </jreleaser>
