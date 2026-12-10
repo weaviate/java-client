@@ -742,6 +742,29 @@ public class SearchITest extends ConcurrentTest {
   }
 
   @Test
+  public void test_filterContainsSingleString() throws IOException {
+    // Arrange
+    var nsTagged = ns("Tagged");
+
+    var tagged = client.collections.create(nsTagged, c -> c
+        .properties(Property.textArray("tags")));
+    tagged.data.insertMany(
+        Map.of("tags", List.of("tag1", "tag2")),
+        Map.of("tags", List.of("tag2")),
+        Map.of("tags", List.of("tag3")));
+
+    // Act
+    var any = tagged.query.fetchObjects(q -> q.filters(Filter.property("tags").containsAny("tag1")));
+    var all = tagged.query.fetchObjects(q -> q.filters(Filter.property("tags").containsAll("tag2")));
+    var none = tagged.query.fetchObjects(q -> q.filters(Filter.property("tags").containsNone("tag2")));
+
+    // Assert
+    Assertions.assertThat(any.objects()).as("containsAny tag1").hasSize(1);
+    Assertions.assertThat(all.objects()).as("containsAll tag2").hasSize(2);
+    Assertions.assertThat(none.objects()).as("containsNone tag2").hasSize(1);
+  }
+
+  @Test
   public void teset_filterPropertyLength() throws IOException {
     // Arrange
     var nsStrings = ns("Strings");
