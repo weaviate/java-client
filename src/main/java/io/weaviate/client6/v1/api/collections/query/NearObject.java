@@ -10,6 +10,7 @@ import io.weaviate.client6.v1.internal.grpc.protocol.WeaviateProtoSearchGet;
 
 public record NearObject(
     String uuid,
+    Target target,
     Float distance,
     Float certainty,
     Rerank rerank,
@@ -28,6 +29,7 @@ public record NearObject(
   public NearObject(Builder builder) {
     this(
         builder.uuid,
+        builder.target,
         builder.distance,
         builder.certainty,
         builder.rerank,
@@ -39,8 +41,16 @@ public record NearObject(
     // Required query parameters.
     private final String uuid;
 
+    private Target target;
+
     public Builder(String uuid) {
       this.uuid = uuid;
+    }
+
+    /** Select the named vector or vectors to search. */
+    public Builder target(Target target) {
+      this.target = target;
+      return this;
     }
 
     public Builder excludeSelf() {
@@ -51,22 +61,6 @@ public record NearObject(
     public final NearObject build() {
       return new NearObject(this);
     }
-  }
-
-  /** Select one named vector index for this search. */
-  public TargetedNearObject withTargetVector(String vectorName) {
-    return withTarget(Target.uuid(vectorName, uuid));
-  }
-
-  /**
-   * Select target vector indexes, optionally with a combination method and weights.
-   * Only the target configuration is used; this query supplies the object UUID.
-   *
-   * @see Target#uuid(String, String)
-   * @see Target#manualWeights(String, Target.VectorWeight...)
-   */
-  public TargetedNearObject withTarget(Target target) {
-    return new TargetedNearObject(this, target);
   }
 
   @Override
@@ -86,6 +80,13 @@ public record NearObject(
   private WeaviateProtoBaseSearch.NearObject.Builder protoBuilder() {
     var nearObject = WeaviateProtoBaseSearch.NearObject.newBuilder()
         .setId(uuid);
+
+    if (target != null) {
+      var targets = WeaviateProtoBaseSearch.Targets.newBuilder();
+      if (target.appendTargets(targets)) {
+        nearObject.setTargets(targets);
+      }
+    }
 
     if (certainty != null) {
       nearObject.setCertainty(certainty);

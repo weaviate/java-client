@@ -628,11 +628,6 @@ abstract class AbstractQueryClient<PropertiesT, SingleT, ResponseT, GroupedRespo
     return performRequest(query);
   }
 
-  /** Query using a near-object search with explicit target vectors. */
-  public ResponseT nearObject(TargetedNearObject query) {
-    return performRequest(query);
-  }
-
   /**
    * Query collection objects using near object search.
    *
@@ -680,11 +675,6 @@ abstract class AbstractQueryClient<PropertiesT, SingleT, ResponseT, GroupedRespo
    * @see QueryResponseGrouped
    */
   public GroupedResponseT nearObject(NearObject query, GroupBy groupBy) {
-    return performRequest(query, groupBy);
-  }
-
-  /** Query and group near-object results using explicit target vectors. */
-  public GroupedResponseT nearObject(TargetedNearObject query, GroupBy groupBy) {
     return performRequest(query, groupBy);
   }
 

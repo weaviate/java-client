@@ -21,7 +21,6 @@ import io.weaviate.client6.v1.api.collections.query.NearVectorTarget;
 import io.weaviate.client6.v1.api.collections.query.NearVideo;
 import io.weaviate.client6.v1.api.collections.query.QueryOperator;
 import io.weaviate.client6.v1.api.collections.query.Target;
-import io.weaviate.client6.v1.api.collections.query.TargetedNearObject;
 import io.weaviate.client6.v1.internal.ObjectBuilder;
 import io.weaviate.client6.v1.internal.grpc.GrpcTransport;
 import io.weaviate.client6.v1.internal.orm.CollectionDescriptor;
@@ -667,11 +666,6 @@ abstract class AbstractGenerateClient<PropertiesT, ResponseT, GroupedResponseT> 
     return performRequest(query, generate);
   }
 
-  /** Run a generative task on a near-object search with explicit target vectors. */
-  public ResponseT nearObject(TargetedNearObject query, GenerativeTask generate) {
-    return performRequest(query, generate);
-  }
-
   /**
    * Run a generative task on the results of a near object search.
    *
@@ -726,11 +720,6 @@ abstract class AbstractGenerateClient<PropertiesT, ResponseT, GroupedResponseT> 
    * @see GenerativeResponseGrouped
    */
   public GroupedResponseT nearObject(NearObject query, GenerativeTask generate, GroupBy groupBy) {
-    return performRequest(query, generate, groupBy);
-  }
-
-  /** Run a grouped generative task on a near-object search with explicit target vectors. */
-  public GroupedResponseT nearObject(TargetedNearObject query, GenerativeTask generate, GroupBy groupBy) {
     return performRequest(query, generate, groupBy);
   }
 

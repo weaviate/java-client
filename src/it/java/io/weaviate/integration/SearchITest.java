@@ -414,6 +414,53 @@ public class SearchITest extends ConcurrentTest {
   }
 
   @Test
+  public void testNearObject_namedVectors() throws IOException {
+    // Arrange
+    var things = client.collections.create(ns("NamedVectors"),
+        c -> c
+            .properties(Property.text("name"))
+            .generativeModule(new DummyGenerative())
+            .vectorConfig(VectorConfig.selfProvided("title"), VectorConfig.selfProvided("image")));
+
+    var anchor = things.data.insert(Map.of("name", "anchor"), o -> o.vectors(
+        Vectors.of("title", new float[] { 1, 0 }),
+        Vectors.of("image", new float[] { 0, 1 })));
+    var titleMatch = things.data.insert(Map.of("name", "title match"), o -> o.vectors(
+        Vectors.of("title", new float[] { 1, .1f }),
+        Vectors.of("image", new float[] { 1, 0 })));
+    var imageMatch = things.data.insert(Map.of("name", "image match"), o -> o.vectors(
+        Vectors.of("title", new float[] { 0, 1 }),
+        Vectors.of("image", new float[] { .2f, 1 })));
+    var uuid = anchor.uuid();
+    var title = Target.uuid("title", uuid);
+    var image = Target.uuid("image", uuid);
+
+    // Act
+    var byTitle = things.query.nearObject(uuid, q -> q.target(title).excludeSelf().limit(1));
+    var byImage = things.query.nearObject(uuid, q -> q.target(image).excludeSelf().limit(1));
+    var average = things.query.nearObject(uuid,
+        q -> q.target(Target.average(uuid, "title", "image")).excludeSelf().limit(1));
+    var weighted = things.query.nearObject(uuid, q -> q
+        .target(Target.manualWeights(uuid, Target.weight("title", .25f), Target.weight("image", .75f)))
+        .excludeSelf().limit(1));
+    var grouped = things.query.nearObject(uuid, q -> q.target(title).excludeSelf().distance(.1f),
+        GroupBy.property("name", 3, 1));
+    var generated = things.generate.nearObject(uuid, q -> q.target(image).excludeSelf().limit(1),
+        g -> g.singlePrompt("describe {name}"));
+    var groupedGenerated = things.generate.nearObject(uuid, q -> q.target(image).excludeSelf().distance(.1f),
+        g -> g.singlePrompt("describe {name}"), GroupBy.property("name", 3, 1));
+
+    // Assert
+    Assertions.assertThat(byTitle.objects()).extracting(WeaviateObject::uuid).containsExactly(titleMatch.uuid());
+    Assertions.assertThat(byImage.objects()).extracting(WeaviateObject::uuid).containsExactly(imageMatch.uuid());
+    Assertions.assertThat(average.objects()).extracting(WeaviateObject::uuid).containsExactly(titleMatch.uuid());
+    Assertions.assertThat(weighted.objects()).extracting(WeaviateObject::uuid).containsExactly(imageMatch.uuid());
+    Assertions.assertThat(grouped.groups()).containsOnlyKeys("title match");
+    Assertions.assertThat(generated.objects()).extracting(GenerativeObject::uuid).containsExactly(imageMatch.uuid());
+    Assertions.assertThat(groupedGenerated.groups()).containsOnlyKeys("image match");
+  }
+
+  @Test
   public void testHybrid() throws IOException {
     // Arrange
     var nsHobbies = ns("Hobbies");
