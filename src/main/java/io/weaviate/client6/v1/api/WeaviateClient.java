@@ -123,6 +123,7 @@ public class WeaviateClient implements AutoCloseable {
     if (meta.grpcMaxMessageSize() != null) {
       grpcOpt = grpcOpt.withMaxMessageSize(meta.grpcMaxMessageSize());
     }
+    grpcOpt = grpcOpt.withServerVersion(meta.version());
 
     this.restTransport = _restTransport;
     this.grpcTransport = new DefaultGrpcTransport(grpcOpt);
