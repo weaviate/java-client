@@ -3,6 +3,7 @@ package io.weaviate.testutil.transport;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.concurrent.CompletableFuture;
 
@@ -72,6 +73,11 @@ public class MockGrpcTransport implements GrpcTransport {
   @Override
   public OptionalInt maxMessageSizeBytes() {
     return OptionalInt.of(maxMessageSizeBytes);
+  }
+
+  @Override
+  public Optional<String> serverVersion() {
+    return Optional.empty();
   }
 
   @Override
