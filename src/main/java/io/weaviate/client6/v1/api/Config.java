@@ -287,19 +287,45 @@ public record Config(
    * {@link #trustManagerFactory}.
    */
   public static class WeaviateCloud extends Builder<WeaviateCloud> {
+    /**
+     * @param httpHost Cluster address as a bare hostname ({@code example.com}),
+     *                 a hostname with a port ({@code example.com:443}), or a
+     *                 full URL ({@code https://example.com:443}).
+     *                 The port, if present, is ignored: REST and gRPC
+     *                 requests are always sent to port 443.
+     */
     public WeaviateCloud(String httpHost, Authentication authentication) {
-      this(URI.create(httpHost), authentication);
-    }
-
-    public WeaviateCloud(URI clusterUri, Authentication authentication) {
       scheme("https");
-      super.httpHost(clusterUri.getHost() != null
-          ? clusterUri.getHost() // https://[example.com]/about
-          : clusterUri.getPath().split("/")[0]); // [example.com]/about
+      super.httpHost(hostOf(httpHost));
       super.grpcHost("grpc-" + this.httpHost);
       this.httpPort = 443;
       this.grpcPort = 443;
       this.authentication = authentication;
+    }
+
+    public WeaviateCloud(URI clusterUri, Authentication authentication) {
+      this(clusterUri.toString(), authentication);
+    }
+
+    /** Extract the hostname from {@code [scheme://]host[:port][/path]}. */
+    private static String hostOf(String clusterUrl) {
+      // URI reads a scheme-less "host:port" as an opaque URI, taking the host
+      // for a scheme. Giving the address a "//" makes URI parse the host and
+      // the port as an authority instead.
+      URI uri = URI.create(clusterUrl.contains("://") || clusterUrl.startsWith("//") ? clusterUrl : "//" + clusterUrl);
+      if (uri.getHost() != null) {
+        return uri.getHost(); // [https:]//[example.com][:443]/about
+      }
+
+      // URI leaves an authority it does not recognise as a hostname (one with
+      // an underscore, for one) unparsed, as "[userinfo@]host[:port]".
+      String authority = uri.getAuthority();
+      if (authority == null) {
+        return "";
+      }
+      int hostStart = authority.lastIndexOf('@') + 1;
+      int portStart = authority.lastIndexOf(':');
+      return authority.substring(hostStart, portStart >= hostStart ? portStart : authority.length());
     }
 
     /**
