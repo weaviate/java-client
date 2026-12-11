@@ -6,19 +6,19 @@ on:
 
 permissions: {}
 
+# The release is split into jobs so that each one gets only what it needs:
+#   build      runs the build, no secrets and no OIDC token
+#   attest     signs build provenance for the staged files, runs no build tools
+#   publish    signs the staged files and uploads them to Maven Central
+#   gh-release attaches the jars to a draft GitHub release
+# Users can check a jar with:
+#   gh attestation verify client6-<version>.jar --repo weaviate/java-client
 jobs:
-  # Builds and stages the release artifacts, attests their provenance through
-  # GitHub's OIDC token, then signs and publishes them to Maven Central.
-  # Secrets are loaded only after the build. Users can check a jar with:
-  #   gh attestation verify client6-<version>.jar --repo weaviate/java-client
-  release:
-    name: Build, attest and publish
+  build:
+    name: Build and stage
     runs-on: ubuntu-latest
-    environment: release
     permissions:
       contents: read
-      id-token: write     # sign the attestation with the workflow's OIDC identity
-      attestations: write # store the attestation in the repository
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
@@ -27,14 +27,65 @@ jobs:
         with:
           distribution: "zulu"
           java-version: "17"
+      - name: Check version
+        run: |
+          version=$(mvn -B -q help:evaluate -Dexpression=project.version -DforceStdout)
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME doesn't match version $version in pom.xml"
+            exit 1
+          fi
       - name: Build and stage artifacts
         run: mvn -B -s ./tools/settings.xml -DskipTests deploy
+      - name: Upload staged artifacts
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: staging-deploy
+          path: target/staging-deploy
+          if-no-files-found: error
+          retention-days: 1
+
+  attest:
+    name: Attest build provenance
+    runs-on: ubuntu-latest
+    needs: [ build ]
+    permissions:
+      contents: read
+      id-token: write     # sign the attestation with the workflow's OIDC identity
+      attestations: write # store the attestation in the repository
+    steps:
+      - name: Download staged artifacts
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: staging-deploy
+          path: staging-deploy
       - name: Attest build provenance
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
-            target/staging-deploy/**/*.jar
-            target/staging-deploy/**/*.pom
+            staging-deploy/**/*.jar
+            staging-deploy/**/*.pom
+
+  publish:
+    name: Publish to Maven Central
+    runs-on: ubuntu-latest
+    needs: [ attest ]
+    environment: release
+    permissions:
+      contents: read
+      attestations: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4
+        with:
+          distribution: "zulu"
+          java-version: "17"
+      - name: Download staged artifacts
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: staging-deploy
+          path: target/staging-deploy
       - name: Verify provenance
         env:
           GH_TOKEN: ${{ github.token }}
@@ -53,18 +104,11 @@ jobs:
           JRELEASER_MAVENCENTRAL_USERNAME: ${{ secrets.MAVEN_USERNAME }}
           JRELEASER_MAVENCENTRAL_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
         run: mvn -B jreleaser:deploy
-      - name: Upload staged artifacts
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: staging-deploy
-          path: target/staging-deploy
-          if-no-files-found: error
-          retention-days: 1
 
   gh-release:
     name: Create a GitHub Release
     runs-on: ubuntu-latest
-    needs: [ release ]
+    needs: [ publish ]
     permissions:
       contents: write
     steps:
