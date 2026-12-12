@@ -287,6 +287,30 @@
                 </target>
               </configuration>
             </execution>
+            <execution>
+              <id>verify-shaded-google-protos</id>
+              <phase>verify</phase>
+              <goals>
+                <goal>run</goal>
+              </goals>
+              <configuration>
+                <target>
+                  <property name="all.jar" location="${project.build.directory}/${project.build.finalName}-all.jar"/>
+                  <fail message="The all JAR must contain only the relocated Google RPC Status class">
+                    <condition>
+                      <or>
+                        <resourcecount count="0" when="gt">
+                          <zipfileset src="${all.jar}" includes="com/google/rpc/Status.class"/>
+                        </resourcecount>
+                        <resourcecount count="0">
+                          <zipfileset src="${all.jar}" includes="io/weaviate/shaded/com/google/rpc/Status.class"/>
+                        </resourcecount>
+                      </or>
+                    </condition>
+                  </fail>
+                </target>
+              </configuration>
+            </execution>
           </executions>
         </plugin>
         <plugin>
@@ -474,6 +498,23 @@
               <relocation>
                 <pattern>com.google.protobuf</pattern>
                 <shadedPattern>io.weaviate.shaded.com.google.protobuf</shadedPattern>
+              </relocation>
+              <!-- Messages from proto-google-common-protos must follow the protobuf runtime.
+                   Keep unrelated Google libraries such as Guava and Gson in their own packages. -->
+              <relocation>
+                <pattern>com.google</pattern>
+                <shadedPattern>io.weaviate.shaded.com.google</shadedPattern>
+                <includes>
+                  <include>com.google.api.**</include>
+                  <include>com.google.apps.card.v1.**</include>
+                  <include>com.google.cloud.**</include>
+                  <include>com.google.geo.type.**</include>
+                  <include>com.google.logging.type.**</include>
+                  <include>com.google.longrunning.**</include>
+                  <include>com.google.rpc.**</include>
+                  <include>com.google.shopping.type.**</include>
+                  <include>com.google.type.**</include>
+                </includes>
               </relocation>
               <relocation>
                 <pattern>io.grpc</pattern>
