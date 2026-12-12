@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
+import com.google.gson.JsonSyntaxException;
 import com.google.gson.annotations.SerializedName;
 
 import io.weaviate.client6.v1.internal.json.JSON;
@@ -72,16 +73,34 @@ public abstract class EndpointBase<RequestT, ResponseT> implements Endpoint<Requ
       return responseBody;
     }
     {
-      var response = JSON.deserialize(responseBody, ErrorResponse1.class);
-      if (response.errors != null && !response.errors.isEmpty()) {
+      var response = tryDeserialize(responseBody, ErrorResponse1.class);
+      if (response != null && response.errors != null && !response.errors.isEmpty()) {
         return response.errors.get(0).message();
       }
     }
-    var response = JSON.deserialize(responseBody, ErrorResponse2.class);
-    if (response.error != null && !response.error.isBlank()) {
+    var response = tryDeserialize(responseBody, ErrorResponse2.class);
+    if (response != null && response.error != null && !response.error.isBlank()) {
       return response.error;
     }
     return responseBody;
+  }
+
+  /**
+   * Deserializes an error response body, returning {@code null} if it is not
+   * valid JSON in the expected shape.
+   *
+   * <p>
+   * Error bodies are not guaranteed to be JSON: the server or a reverse proxy
+   * in front of it may respond with plain text or an HTML page (such as
+   * {@code 502 Bad Gateway}). The caller falls back to the raw response body in
+   * that case.
+   */
+  private static <T> T tryDeserialize(String responseBody, Class<T> cls) {
+    try {
+      return JSON.deserialize(responseBody, cls);
+    } catch (JsonSyntaxException e) {
+      return null;
+    }
   }
 
   private static record ErrorResponse1(@SerializedName("error") List<ErrorMessage> errors) {
