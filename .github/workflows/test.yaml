@@ -8,6 +8,9 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 env:
   IMG2VEC: cr.weaviate.io/semitechnologies/img2vec-pytorch:resnet50
   MINIO: cgr.dev/chainguard/minio
