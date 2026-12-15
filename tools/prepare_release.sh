@@ -34,11 +34,8 @@ if [[ "$VERSION" =~ -(alpha|beta|M|RC)[0-9]*$ ]]; then
   next_version="${VERSION%%-*}"
 fi
 
-git checkout main
-git pull --ff-only origin main
-
 release_branch="prepare-release-$VERSION"
-git checkout -b "$release_branch"
+git checkout -b "$release_branch" origin/main
 
 mvn versions:set -DnewVersion="$VERSION" versions:commit
 
