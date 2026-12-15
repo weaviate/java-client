@@ -93,10 +93,10 @@ jobs:
           find target/staging-deploy -name '*.jar' -o -name '*.pom' | while read -r f; do
             gh attestation verify "$f" --repo "$GITHUB_REPOSITORY"
           done
-      - name: Unpack secrets
+      - name: Import GPG key
         env:
           GPG_KEY: ${{ secrets.GPG_KEY }}
-        run: ./tools/decrypt_secret.sh
+        run: ./tools/import_gpg_key.sh
       - name: Sign and publish
         env:
           JRELEASER_GPG_KEYNAME: ${{ secrets.MAVEN_GPG_KEYNAME }}
