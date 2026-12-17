@@ -457,7 +457,7 @@ public class Filter implements FilterOperand {
     // ContainsAny
     // ------------------------------------------------------------------------
     public Filter containsAny(String value) {
-      return new Filter(Operator.CONTAINS_ANY, left, new TextOperand(value));
+      return new Filter(Operator.CONTAINS_ANY, left, new TextArrayOperand(value));
     }
 
     public Filter containsAny(String... values) {
@@ -487,7 +487,7 @@ public class Filter implements FilterOperand {
     // ContainsAll
     // ------------------------------------------------------------------------
     public Filter containsAll(String value) {
-      return new Filter(Operator.CONTAINS_ALL, left, new TextOperand(value));
+      return new Filter(Operator.CONTAINS_ALL, left, new TextArrayOperand(value));
     }
 
     public Filter containsAll(String... values) {
@@ -517,7 +517,7 @@ public class Filter implements FilterOperand {
     // ContainsNone
     // ------------------------------------------------------------------------
     public Filter containsNone(String value) {
-      return new Filter(Operator.CONTAINS_NONE, left, new TextOperand(value));
+      return new Filter(Operator.CONTAINS_NONE, left, new TextArrayOperand(value));
     }
 
     public Filter containsNone(String... values) {
