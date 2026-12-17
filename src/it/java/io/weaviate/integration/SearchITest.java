@@ -756,12 +756,16 @@ public class SearchITest extends ConcurrentTest {
     // Act
     var any = tagged.query.fetchObjects(q -> q.filters(Filter.property("tags").containsAny("tag1")));
     var all = tagged.query.fetchObjects(q -> q.filters(Filter.property("tags").containsAll("tag2")));
-    var none = tagged.query.fetchObjects(q -> q.filters(Filter.property("tags").containsNone("tag2")));
 
     // Assert
     Assertions.assertThat(any.objects()).as("containsAny tag1").hasSize(1);
     Assertions.assertThat(all.objects()).as("containsAll tag2").hasSize(2);
-    Assertions.assertThat(none.objects()).as("containsNone tag2").hasSize(1);
+
+    // ContainsNone is new in Weaviate 1.33
+    requireAtLeast(Version.V133, () -> {
+      var none = tagged.query.fetchObjects(q -> q.filters(Filter.property("tags").containsNone("tag2")));
+      Assertions.assertThat(none.objects()).as("containsNone tag2").hasSize(1);
+    });
   }
 
   @Test
