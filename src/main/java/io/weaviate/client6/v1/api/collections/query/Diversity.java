@@ -22,7 +22,7 @@ public interface Diversity extends TaggedUnion<Diversity.Kind, Object> {
   }
 
   /** Maximal Marginal Relevance diversity selection. */
-  public record Mmr(Integer limit, Float balance) implements Diversity {
+  public record Mmr(Integer limit, Float balance, Float minDistance) implements Diversity {
 
     @Override
     public Diversity.Kind _kind() {
@@ -39,12 +39,13 @@ public interface Diversity extends TaggedUnion<Diversity.Kind, Object> {
     }
 
     public Mmr(Builder builder) {
-      this(builder.limit, builder.balance);
+      this(builder.limit, builder.balance, builder.minDistance);
     }
 
     public static class Builder implements ObjectBuilder<Mmr> {
       private Integer limit;
       private Float balance;
+      private Float minDistance;
 
       public Builder limit(int limit) {
         this.limit = limit;
@@ -53,6 +54,11 @@ public interface Diversity extends TaggedUnion<Diversity.Kind, Object> {
 
       public Builder balance(float balance) {
         this.balance = balance;
+        return this;
+      }
+
+      public Builder minDistance(float minDistance) {
+        this.minDistance = minDistance;
         return this;
       }
 
@@ -74,6 +80,9 @@ public interface Diversity extends TaggedUnion<Diversity.Kind, Object> {
         }
         if (mmr.balance() != null) {
           mmrBuilder.setBalance(mmr.balance());
+        }
+        if (mmr.minDistance() != null) {
+          mmrBuilder.setMinDistance(mmr.minDistance());
         }
         selection.setMmr(mmrBuilder);
         break;
