@@ -8,6 +8,7 @@ import java.util.function.Function;
 import io.weaviate.client6.v1.api.collections.CollectionHandleDefaults;
 import io.weaviate.client6.v1.internal.ObjectBuilder;
 import io.weaviate.client6.v1.internal.TransportOptions;
+import io.weaviate.client6.v1.internal.VersionSupport.SemanticVersion;
 import io.weaviate.client6.v1.internal.grpc.GrpcTransport;
 import io.weaviate.client6.v1.internal.orm.CollectionDescriptor;
 
@@ -34,14 +35,11 @@ public class WeaviateBatchClient<PropertiesT> {
 
   public BatchContext<PropertiesT> start(
       Function<BatchContext.Builder<PropertiesT>, ObjectBuilder<BatchContext<PropertiesT>>> fn) {
-    OptionalInt maxSizeBytes = grpcTransport.maxMessageSizeBytes();
-    if (maxSizeBytes.isEmpty()) {
-      throw new IllegalStateException("Server must have grpcMaxMessageSize configured to use server-side batching");
-    }
+    int maxSizeBytes = requireServerSideBatching();
 
     StreamFactory<Message, Event> streamFactory = new TranslatingStreamFactory(grpcTransport::createStream);
     BatchContext.Builder<PropertiesT> builder = new BatchContext.Builder<>(
-        streamFactory, maxSizeBytes.getAsInt(), collectionDescriptor, defaults);
+        streamFactory, maxSizeBytes, collectionDescriptor, defaults);
     BatchContext<PropertiesT> context = fn.apply(builder).build();
 
     if (isWeaviateCloudOnGoogleCloud(grpcTransport.host())) {
@@ -53,15 +51,12 @@ public class WeaviateBatchClient<PropertiesT> {
   }
 
   public BatchContext<PropertiesT> start() {
-    OptionalInt maxSizeBytes = grpcTransport.maxMessageSizeBytes();
-    if (maxSizeBytes.isEmpty()) {
-      throw new IllegalStateException("Server must have grpcMaxMessageSize configured to use server-side batching");
-    }
+    int maxSizeBytes = requireServerSideBatching();
 
     StreamFactory<Message, Event> streamFactory = new TranslatingStreamFactory(grpcTransport::createStream);
     BatchContext<PropertiesT> context = new BatchContext.Builder<>(
         streamFactory,
-        maxSizeBytes.getAsInt(),
+        maxSizeBytes,
         collectionDescriptor,
         defaults).build();
 
@@ -72,6 +67,33 @@ public class WeaviateBatchClient<PropertiesT> {
     context.start();
     return context;
   }
+
+  /**
+   * Check that the server supports server-side batching and return its
+   * maximum gRPC message size.
+   *
+   * <p>
+   * Older servers accept the batch stream, but never report results for the
+   * objects, so closing the batch would block forever.
+   */
+  private int requireServerSideBatching() {
+    grpcTransport.serverVersion().ifPresent(version -> {
+      if (SemanticVersion.of(version).compareTo(SERVER_SIDE_BATCHING_VERSION) < 0) {
+        throw new IllegalStateException(
+            "Server-side batching requires Weaviate %s or later, but the server version is %s"
+                .formatted(SERVER_SIDE_BATCHING_VERSION, version));
+      }
+    });
+
+    OptionalInt maxSizeBytes = grpcTransport.maxMessageSizeBytes();
+    if (maxSizeBytes.isEmpty()) {
+      throw new IllegalStateException("Server must have grpcMaxMessageSize configured to use server-side batching");
+    }
+    return maxSizeBytes.getAsInt();
+  }
+
+  /** Earliest server version with server-side batching. */
+  static final SemanticVersion SERVER_SIDE_BATCHING_VERSION = new SemanticVersion(1, 36);
 
   private static final int GCP_RECONNECT_INTERVAL_SECONDS = 160;
 
