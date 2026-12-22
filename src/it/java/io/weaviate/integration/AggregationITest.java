@@ -22,6 +22,7 @@ import io.weaviate.client6.v1.api.collections.aggregate.AggregateResponseGrouped
 import io.weaviate.client6.v1.api.collections.aggregate.GroupBy;
 import io.weaviate.client6.v1.api.collections.aggregate.GroupedBy;
 import io.weaviate.client6.v1.api.collections.aggregate.IntegerAggregation;
+import io.weaviate.client6.v1.api.collections.query.Target;
 import io.weaviate.containers.Container;
 
 public class AggregationITest extends ConcurrentTest {
@@ -105,6 +106,36 @@ public class AggregationITest extends ConcurrentTest {
               .as(desc.apply("min")).returns(expectedPrice, IntegerAggregation.Values::min)
               .as(desc.apply("count")).returns(5L, IntegerAggregation.Values::count);
         });
+  }
+
+  @Test
+  public void testNearObject_namedVectors() throws IOException {
+    // Arrange
+    var things = client.collections.create(ns("NamedVectors"),
+        c -> c
+            .properties(Property.text("category"))
+            .vectorConfig(VectorConfig.selfProvided("title"), VectorConfig.selfProvided("image")));
+
+    var anchor = things.data.insert(Map.of("category", "anchor"), o -> o.vectors(
+        Vectors.of("title", new float[] { 1, 0 }),
+        Vectors.of("image", new float[] { 1, 0 })));
+    things.data.insert(Map.of("category", "title match"), o -> o.vectors(
+        Vectors.of("title", new float[] { 1, 0 }),
+        Vectors.of("image", new float[] { 0, 1 })));
+    var uuid = anchor.uuid();
+
+    // Act
+    var byTitle = things.aggregate.nearObject(uuid,
+        q -> q.target(Target.uuid("title", uuid)).distance(.1f),
+        a -> a.includeTotalCount(true).objectLimit(2));
+    var byImage = things.aggregate.nearObject(uuid,
+        q -> q.target(Target.uuid("image", uuid)),
+        a -> a.includeTotalCount(true).objectLimit(1),
+        GroupBy.property("category"));
+
+    // Assert
+    Assertions.assertThat(byTitle.totalCount()).isEqualTo(2L);
+    Assertions.assertThat(byImage.groups()).extracting(group -> group.groupedBy().text()).containsExactly("anchor");
   }
 
   @Test
