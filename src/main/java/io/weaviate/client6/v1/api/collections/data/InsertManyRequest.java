@@ -134,18 +134,25 @@ public record InsertManyRequest<PropertiesT>(List<WeaviateObject<PropertiesT>> o
       insert.references().entrySet().stream().forEach(entry -> {
         var references = entry.getValue();
 
+        // The server only keeps the last SingleTargetRefProps for each property,
+        // so all of its UUIDs must be sent in the same message.
+        var single = WeaviateProtoBatch.BatchObject.SingleTargetRefProps.newBuilder()
+            .setPropName(entry.getKey());
+
         // dyma: How are we supposed to know if the reference
         // is single- or multi-target?
         for (var ref : references) {
           if (ref.collection() == null) {
-            singleRef.add(WeaviateProtoBatch.BatchObject.SingleTargetRefProps.newBuilder()
-                .addUuids(ref.uuid())
-                .setPropName(entry.getKey()).build());
+            single.addUuids(ref.uuid());
           } else {
             multiRef.add(WeaviateProtoBatch.BatchObject.MultiTargetRefProps.newBuilder()
                 .setTargetCollection(ref.collection()).addUuids(ref.uuid())
                 .setPropName(entry.getKey()).build());
           }
+        }
+
+        if (single.getUuidsCount() > 0) {
+          singleRef.add(single.build());
         }
       });
     }
