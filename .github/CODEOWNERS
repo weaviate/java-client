@@ -1,4 +1,3 @@
 # CI related resources
 /.github/ @weaviate/core
-decrypt_secret.sh @weaviate/core
-secrets.tar.gp @weaviate/core
+/tools/import_gpg_key.sh @weaviate/core
