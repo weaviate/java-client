@@ -96,6 +96,11 @@ public class RbacITest extends ConcurrentTest {
       }
     };
 
+    requireAtLeast(Weaviate.Version.V139, () -> {
+      permissions.add(
+          Permission.backups("OtherThings", BackupsPermission.Action.READ));
+    });
+    
     requireAtLeast(Weaviate.Version.V132, () -> {
       permissions.add(
           Permission.aliases("ThingsAlias", myCollection, AliasesPermission.Action.CREATE));

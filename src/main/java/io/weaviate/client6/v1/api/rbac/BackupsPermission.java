@@ -25,7 +25,14 @@ public record BackupsPermission(
 
   public enum Action implements RbacAction<Action> {
     @SerializedName("manage_backups")
-    MANAGE("manage_backups");
+    MANAGE("manage_backups"),
+
+    /**
+     * List backups and check the status of backup and restore operations.
+     * Requires Weaviate 1.39.10 or newer.
+     */
+    @SerializedName("read_backups")
+    READ("read_backups");
 
     private final String jsonValue;
 

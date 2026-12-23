@@ -1575,6 +1575,28 @@ public class JSONTest {
                 }
                   """
         },
+          {
+            Role.class,
+            new Role(
+                "rock-n-role",
+                List.of(
+                    new BackupsPermission(
+                        "Collection",
+                        List.of(BackupsPermission.Action.READ)))),
+            """
+                {
+                  "name": "rock-n-role",
+                  "permissions": [
+                    {
+                      "action": "read_backups",
+                      "backups": {
+                        "collection": "Collection"
+                      }
+                    }
+                  ]
+                }
+                  """
+        },
         {
             Role.class,
             new Role(
