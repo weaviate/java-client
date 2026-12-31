@@ -109,7 +109,7 @@ public record QueryResponse<PropertiesT>(
             (map, ref) -> {
               var refObjects = ref.getPropertiesList().stream()
                   .map(property -> {
-                    return (Reference) unmarshalWithReferences(
+                    return (Reference) unmarshalResultObject(
                         property, property.getMetadata(),
                         CollectionDescriptor.ofMap(property.getTargetCollection()));
                   })
